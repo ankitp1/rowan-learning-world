@@ -31,6 +31,14 @@ Real-world flag identification with visual aids, facts, and hints.
 Spatial reasoning and number-order maze pathfinding designed for TV D-pad and touch.
 ![Number Maze](docs/screenshots/number-maze.png)
 
+### 6. Rush Hour: Traffic Jam Sliding Puzzle
+Adaptive sliding vehicle puzzle with real-time BFS optimal solver, kid-friendly "Why this helps" explanations, and D-pad + touch controls.
+![Rush Hour](docs/screenshots/rush-hour.png)
+
+### 7. Battleship: Naval Explorer
+Coordinate-based tactical naval fleet battle with 5×5, 6×6, and 7×7 grids, strategic hunt AI, and Sonar Ping radar reconnaissance.
+![Battleship](docs/screenshots/battleship.png)
+
 ---
 
 ## Core Systems & Learning Architecture
@@ -80,8 +88,12 @@ A dedicated `🏡 Real-World Mission` card on the Hub map prompts the child to e
   * **Flag & Capital Trivia**: Country capitals, flags, and cultural facts.
   * **Geo Detective**: Clue-based country investigation.
   * **Wonder Trivia**: Historic world monuments and wonders.
-  * **Battleship (Naval Explorer)**: Seek and sink the companion armada with coordinate targeting (A1–E5). Features 5×5 (Quick), 6×6 (Explorer), and 7×7 (Grand Fleet) ocean grids, instant 1-tap fleet shuffle, strategic hunt AI, and live sonar ping reconnaissance.
-  * **Rush Hour (Traffic Jam)**: Slide cars and delivery trucks along their lanes to clear an exit path for the red escape car on a 6×6 grid. Features 16 challenge cards across 4 tiers (Junior ages 4–6, Beginner, Intermediate, Advanced), touch drag & tap controls for iPad/tablets, D-pad TV remote controls, undo/reset, and a built-in BFS optimal solver hint system.
+  * **Battleship (Naval Explorer)**: Seek and sink the companion armada with coordinate targeting (A1–E5). Features 5×5 (Quick), 6×6 (Explorer), and 7×7 (Grand Fleet) ocean radar grids, instant 1-tap fleet shuffle, strategic hunt AI, live sonar ping reconnaissance (revealing a 3×3 sector scan clue), and dual touch/TV remote targeting.
+  * **Rush Hour (Traffic Jam)**: Slide cars and delivery trucks along their lanes to clear an exit path for the red escape car on a 6×6 grid.
+    * **16 Curated Cards**: Spanning 4 progressive tiers: Junior (ages 4–6, 2–4 moves), Beginner (5–8 moves), Intermediate (10–14 moves), and Advanced (15–20 moves).
+    * **Intelligent Adaptive Difficulty**: Automatically analyzes player struggle metrics (moves vs. optimal BFS minimum, resets, and hint reliance). If the child struggles, the game gently keeps them in the same difficulty tier with peer reinforcement cards (`Practice Similar Card ▶`) to solidify spatial intuition; on clean mastery, it celebrates and promotes them to the next tier (`Next Challenge ▶`).
+    * **BFS Optimal Solver & "Why?" Explanations**: Includes a 1-tap **`💡 Hint`** button, **`▶ Step`** execution, and a dedicated **`❓ Why?`** button that explains in kid-friendly terms *why* moving a car helps (e.g., *"Sliding Yellow Taxi up clears Row 2 so the Red Racer has an open exit path!"*).
+    * **Dual Control Schemes**: Fluid touch and drag for iPad and tablets (with iOS 9 legacy touch support) alongside full spatial D-pad remote controls with gold focus rings for Android TV.
 * **Brain Island (Logic & Memory)**:
   * **Code Breaker**: Mastermind color and pattern logic.
   * **Tower Puzzle**: Tower of Hanoi with move-validation.
@@ -113,7 +125,7 @@ Protected by a 3-second hold + times-table multiplication check + 4-digit PIN:
 
 * **Frontend**: React 19, TypeScript, Vite.
 * **Styling**: Custom Claymorphism & TV-safe CSS design system.
-* **Testing**: Vitest + jsdom (174 passing tests across 23 test suites).
+* **Testing**: Vitest + jsdom (175 passing tests across 23 test suites).
 * **Audio & Speech**: HTML5 Audio preloaded sound bites + Android TV UtteranceProgressListener bridge + Web Speech API fallback.
 * **Navigation**: Spatial D-Pad engine with 64px+ targets, focus rings, and autofocus management.
 * **Hosting & Backend**: Firebase Hosting + Cloud Firestore (secure rules with client synchronization).
@@ -136,7 +148,7 @@ npm install
 # Start local dev server (available on LAN for TV/tablet testing)
 npm run dev
 
-# Run Vitest test suite (156 tests)
+# Run Vitest test suite (175 tests)
 npm test
 
 # Production build (optimized bundle in dist/)

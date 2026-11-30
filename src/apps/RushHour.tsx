@@ -6,6 +6,7 @@ import { Confetti, HelperAvatar } from '../ui/Art';
 import {
   BOARD_SIZE,
   EXIT_ROW,
+  explainMoveStep,
   getSlideRange,
   isLevelSolved,
   isValidMove,
@@ -39,6 +40,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
   const [hintsUsedThisLevel, setHintsUsedThisLevel] = useState(0);
   const [won, setWon] = useState(false);
   const [hintStep, setHintStep] = useState<MoveStep | null>(null);
+  const [whyExplanation, setWhyExplanation] = useState<string | null>(null);
   const [commentary, setCommentary] = useState<string>('');
   const [showLevelModal, setShowLevelModal] = useState(false);
   const [completedLevels, setCompletedLevels] = useState<Set<number>>(() => new Set());
@@ -61,6 +63,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
       setHintsUsedThisLevel(0);
       setWon(false);
       setHintStep(null);
+      setWhyExplanation(null);
       setExitingCar(false);
       setEvaluation(null);
 
@@ -126,6 +129,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
       setVehicles(updated);
       setMoveCount(newMoveCount);
       setHintStep(null);
+      setWhyExplanation(null);
 
       // Check win condition
       if (isLevelSolved(updated)) {
@@ -240,6 +244,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
     setMoveCount(0);
     setWon(false);
     setHintStep(null);
+    setWhyExplanation(null);
     setExitingCar(false);
     void speak('Board reset. Ready to try again!');
   };
@@ -254,19 +259,36 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
     if (!solution || solution.length === 0) {
       const msg = 'Keep sliding open spaces or reset to try a fresh path!';
       setCommentary(msg);
+      setWhyExplanation(null);
       void speak(msg);
       return;
     }
 
     const nextStep = solution[0];
+    const why = explainMoveStep(nextStep, solution, vehicles);
     setHintStep(nextStep);
+    setWhyExplanation(why);
     setSelectedId(nextStep.vehicleId);
 
     const stepVehicle = vehicles.find((v) => v.id === nextStep.vehicleId);
     const vName = stepVehicle ? stepVehicle.name : 'car';
     const hintMsg = `Hint: Slide the ${vName} ${nextStep.direction} ${nextStep.delta} space${nextStep.delta > 1 ? 's' : ''}!`;
     setCommentary(hintMsg);
-    void speak(hintMsg);
+    void speak(`${hintMsg} ${why}`);
+  };
+
+  // Explain Why (Dedicated Help button)
+  const handleAskWhy = () => {
+    if (won) return;
+    sfx.star();
+
+    if (!hintStep || !whyExplanation) {
+      handleAskHint();
+      return;
+    }
+
+    setCommentary(`Why this move helps: ${whyExplanation}`);
+    void speak(`Why this move helps: ${whyExplanation}`);
   };
 
   // Auto-apply hint (step forward)
@@ -468,6 +490,23 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
           <p style={{ margin: '4px 0 0', fontSize: '15px', fontWeight: 600, color: '#1e293b' }}>
             {commentary}
           </p>
+          {whyExplanation && (
+            <div
+              style={{
+                marginTop: '6px',
+                padding: '6px 12px',
+                background: '#eff6ff',
+                borderLeft: '4px solid #3b82f6',
+                borderRadius: '10px',
+                fontSize: '13px',
+                color: '#1e40af',
+                fontWeight: 600,
+                lineHeight: 1.35,
+              }}
+            >
+              ❓ <b>Why this helps:</b> {whyExplanation}
+            </div>
+          )}
         </div>
 
         {/* Action buttons inside bar */}
@@ -480,6 +519,21 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
             title="Ask for a Hint"
           >
             💡 Hint
+          </button>
+          <button
+            className="btn"
+            style={{
+              padding: '6px 12px',
+              fontSize: '13px',
+              borderRadius: '16px',
+              background: whyExplanation ? '#dbeafe' : undefined,
+              borderColor: whyExplanation ? '#93c5fd' : undefined,
+            }}
+            onClick={handleAskWhy}
+            disabled={won}
+            title="Explain why this move helps"
+          >
+            ❓ Why?
           </button>
           {hintStep && (
             <button

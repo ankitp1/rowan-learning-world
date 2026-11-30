@@ -131,7 +131,14 @@ describe('Rush Hour UI & Interaction', () => {
 
     // Hint step button should appear
     expect(screen.getByText(/💡 Hint Ready/i)).toBeTruthy();
+    expect(screen.getByText(/Why this helps:/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Why\?/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /▶ Step/i })).toBeTruthy();
+
+    // Click Why? button to re-trigger explanation
+    const whyBtn = screen.getByRole('button', { name: /Why\?/i });
+    fireEvent.click(whyBtn);
+    expect(screen.getByText(/Why this helps:/i)).toBeTruthy();
 
     // Apply step
     const stepBtn = screen.getByRole('button', { name: /▶ Step/i });

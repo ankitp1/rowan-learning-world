@@ -128,6 +128,51 @@ export interface MoveStep {
   vehicleName: string;
   direction: 'left' | 'right' | 'up' | 'down';
   delta: number;
+  why?: string;
+}
+
+/**
+ * Explains WHY a particular move is necessary in kid-friendly terms.
+ */
+export function explainMoveStep(
+  step: MoveStep,
+  fullPath: MoveStep[],
+  vehicles: Vehicle[]
+): string {
+  const v = vehicles.find((item) => item.id === step.vehicleId);
+  const redCar = vehicles.find((item) => item.isTarget);
+  if (!v || !redCar) return 'Clears space in the traffic jam!';
+
+  if (v.isTarget) {
+    return 'The exit track is clear! Slide the Red Racer forward into freedom!';
+  }
+
+  // Check if this vehicle is currently blocking Row 2 (the exit row) ahead of the red car
+  const isDirectlyBlockingExit =
+    v.orientation === 'V' &&
+    v.row <= EXIT_ROW &&
+    v.row + v.length > EXIT_ROW &&
+    v.col >= redCar.col + redCar.length;
+
+  if (isDirectlyBlockingExit) {
+    const dirWord = step.direction === 'up' ? 'up and away' : 'down and away';
+    return `The ${v.name} is blocking Row 2! Sliding it ${dirWord} opens up the exit lane for the Red Racer!`;
+  }
+
+  // Check if moving this vehicle makes room for the NEXT vehicle in the solution sequence
+  if (fullPath.length > 1) {
+    const nextStep = fullPath[1];
+    const nextVehicle = vehicles.find((item) => item.id === nextStep.vehicleId);
+    if (nextVehicle) {
+      if (nextVehicle.isTarget) {
+        return `Sliding the ${v.name} gives the Red Racer room to zoom ahead!`;
+      }
+      return `The ${nextVehicle.name} is trapped! Sliding the ${v.name} clears a lane so the ${nextVehicle.name} can move out of the way!`;
+    }
+  }
+
+  // General traffic jam loosening
+  return `This shifts traffic so other blocked cars can slide and clear the path!`;
 }
 
 /**
