@@ -49,7 +49,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
       setHintStep(null);
       setExitingCar(false);
 
-      const msg = `Level ${lvl.id}: ${lvl.title}. Clear the traffic jam so the red car can escape!`;
+      const msg = `${lvl.title}. Clear the traffic jam so the red car can escape!`;
       setCommentary(msg);
       void speak(msg);
     },
@@ -271,55 +271,30 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
   };
 
   return (
-    <div
-      className="game-screen rush-hour"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        padding: '12px 16px',
-        width: '100%',
-        minHeight: '100vh',
-        boxSizing: 'border-box',
-        background: 'radial-gradient(circle at 50% 20%, #1e293b 0%, #0f172a 100%)',
-        color: '#f8fafc',
-      }}
-    >
+    <div className={`screen rush-hour-screen theme-${theme.id}`} style={{ maxWidth: '1000px', margin: '0 auto', width: '100%' }}>
       {/* Top Banner Navigation */}
-      <header
-        role="banner"
-        style={{
-          width: '100%',
-          maxWidth: '800px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '10px',
-          gap: '8px',
-        }}
-      >
+      <header className="topbar" style={{ width: '100%', marginBottom: '8px' }}>
         <button
           className="back"
           onClick={onExit}
           aria-label="Back to Games"
-          style={{ padding: '6px 14px', fontSize: '20px', borderRadius: '18px' }}
         >
           ⬅
         </button>
 
-        <div style={{ textAlign: 'center' }}>
+        <div style={{ flex: 1, textAlign: 'left' }}>
           <h2
             style={{
               margin: 0,
               fontSize: '22px',
               fontWeight: 800,
-              color: '#facc15',
-              textShadow: '0 2px 4px rgba(0,0,0,0.5)',
+              color: '#fff',
+              textShadow: '0 2px 4px rgba(0,0,0,0.4)',
             }}
           >
             🚗 Rush Hour: Traffic Jam
           </h2>
-          <span style={{ fontSize: '13px', opacity: 0.85, color: '#93c5fd' }}>
+          <span style={{ fontSize: '13px', opacity: 0.9, color: '#fef08a' }}>
             {currentLevel.title} · {currentLevel.difficulty} ({currentLevel.minMoves} min moves)
           </span>
         </div>
@@ -332,7 +307,17 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
           >
             📋 Cards ({levelIndex + 1}/{RUSH_HOUR_LEVELS.length})
           </button>
-          <span className="chip" style={{ fontSize: '14px', fontWeight: 800 }}>
+          <span
+            className="badge-pill"
+            style={{
+              background: 'rgba(0,0,0,0.35)',
+              color: '#fff',
+              fontSize: '15px',
+              padding: '4px 14px',
+              borderRadius: '20px',
+              fontWeight: 800,
+            }}
+          >
             ⭐ {profile.stars || 0}
           </span>
         </div>
@@ -474,25 +459,28 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
             style={{
               position: 'absolute',
               top: `${(EXIT_ROW / BOARD_SIZE) * 100}%`,
-              right: '-36px',
-              width: '36px',
+              right: '-38px',
+              width: '38px',
               height: `${(1 / BOARD_SIZE) * 100}%`,
               background: 'repeating-linear-gradient(45deg, #eab308, #eab308 8px, #1e293b 8px, #1e293b 16px)',
-              borderTopRightRadius: '12px',
-              borderBottomRightRadius: '12px',
+              borderTopRightRadius: '14px',
+              borderBottomRightRadius: '14px',
               border: '2px solid #facc15',
               display: 'flex',
+              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
               boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
               color: '#fff',
               fontWeight: 900,
-              fontSize: '12px',
-              writingMode: 'vertical-rl',
+              fontSize: '11px',
               textShadow: '0 1px 2px #000',
+              lineHeight: 1.1,
+              zIndex: 3,
             }}
           >
-            EXIT ▶
+            <span>EXIT</span>
+            <span style={{ fontSize: '14px', color: '#fef08a' }}>▶</span>
           </div>
 
           {/* VEHICLES LAYER */}
