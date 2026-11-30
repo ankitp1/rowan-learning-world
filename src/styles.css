@@ -2737,7 +2737,8 @@ table.skills { width: 100%; border-collapse: collapse; font-size: 16px; } table.
 .tv-mode .choice-btn,
 .tv-mode .island,
 .tv-mode .theme-card,
-.tv-mode .chip-btn {
+.tv-mode .chip-btn,
+.tv-mode .radar-tile {
   transition-duration: 0.08s !important;
   will-change: transform;
 }
@@ -2758,6 +2759,8 @@ table.skills { width: 100%; border-collapse: collapse; font-size: 16px; } table.
 .tv-mode .app-card:focus,
 .tv-mode .chip-btn:focus,
 .tv-mode .chip-btn:focus-visible,
+.tv-mode .radar-tile:focus,
+.tv-mode .radar-tile:focus-visible,
 .tv-mode .tile:focus {
   outline: none !important;
   box-shadow: 0 0 0 4px var(--sea, #0d3b4c), 0 0 0 12px #FFD36A, 0 12px 30px rgba(255, 211, 106, 0.7) !important;

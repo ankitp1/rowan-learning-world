@@ -115,6 +115,11 @@ export const APPS: MiniApp[] = [
     component: lazy(() => import('../apps/Maze')),
   },
   {
+    id: 'battleship', title: 'Battleship', subject: 'games', icon: '🚢',
+    blurb: 'Seek and sink the hidden fleet with coordinates', skills: [],
+    component: lazy(() => import('../apps/Battleship')),
+  },
+  {
     id: 'code-breaker', title: 'Code Breaker', subject: 'games', icon: '🔐', place: 'brain',
     blurb: 'Crack the secret code from the clues', skills: [],
     component: lazy(() => import('../apps/CodeBreaker.tsx')),
