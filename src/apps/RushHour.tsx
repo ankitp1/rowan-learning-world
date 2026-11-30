@@ -15,6 +15,15 @@ import {
   type Vehicle,
 } from './rushHourLogic';
 
+export interface SolveEvaluation {
+  isMastered: boolean;
+  isStruggling: boolean;
+  recommendedLevelIndex: number;
+  headline: string;
+  explanation: string;
+  buttonLabel: string;
+}
+
 export default function RushHour({ profile, theme, onExit, onComplete }: MiniAppProps) {
   const [levelIndex, setLevelIndex] = useState(0);
   const currentLevel = RUSH_HOUR_LEVELS[levelIndex] || RUSH_HOUR_LEVELS[0];
@@ -26,12 +35,15 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
   const [history, setHistory] = useState<Vehicle[][]>([]);
   const [selectedId, setSelectedId] = useState<string | null>('red');
   const [moveCount, setMoveCount] = useState(0);
+  const [resetsThisLevel, setResetsThisLevel] = useState(0);
+  const [hintsUsedThisLevel, setHintsUsedThisLevel] = useState(0);
   const [won, setWon] = useState(false);
   const [hintStep, setHintStep] = useState<MoveStep | null>(null);
   const [commentary, setCommentary] = useState<string>('');
   const [showLevelModal, setShowLevelModal] = useState(false);
   const [completedLevels, setCompletedLevels] = useState<Set<number>>(() => new Set());
   const [exitingCar, setExitingCar] = useState(false);
+  const [evaluation, setEvaluation] = useState<SolveEvaluation | null>(null);
 
   const companionName = theme.helper.name || 'Sheriff Woody';
   const playerName = profile.name || 'Rowan';
@@ -45,11 +57,14 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
       setHistory([]);
       setSelectedId('red');
       setMoveCount(0);
+      setResetsThisLevel(0);
+      setHintsUsedThisLevel(0);
       setWon(false);
       setHintStep(null);
       setExitingCar(false);
+      setEvaluation(null);
 
-      const msg = `${lvl.title}. Clear the traffic jam so the red car can escape!`;
+      const msg = `${lvl.title} (${lvl.difficulty}). Clear the traffic jam so the red car can escape!`;
       setCommentary(msg);
       void speak(msg);
     },
@@ -107,8 +122,9 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
         };
       });
 
+      const newMoveCount = moveCount + 1;
       setVehicles(updated);
-      setMoveCount((c) => c + 1);
+      setMoveCount(newMoveCount);
       setHintStep(null);
 
       // Check win condition
@@ -119,12 +135,88 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
         setCompletedLevels((prev) => new Set([...prev, currentLevel.id]));
         awardStars(profile.id, 5);
 
-        const winMsg = `Yee-haw! The red car zoomed out to freedom! Fantastic job, ${playerName}! +5 Bonus Stars!`;
-        setCommentary(winMsg);
-        void speak(winMsg);
+        // Intelligent Adaptive Difficulty Evaluation
+        const minMoves = currentLevel.minMoves;
+        const tookManyMoves = newMoveCount >= Math.max(minMoves * 1.8, minMoves + 4);
+        const struggling = tookManyMoves || hintsUsedThisLevel > 0 || resetsThisLevel > 0;
+        const mastered =
+          !struggling &&
+          newMoveCount <= minMoves + 2 &&
+          hintsUsedThisLevel === 0 &&
+          resetsThisLevel === 0;
+
+        let targetIndex = (levelIndex + 1) % RUSH_HOUR_LEVELS.length;
+        let headline = 'Traffic Jam Solved! 🚗💨';
+        let explanation = `You freed the red car in ${newMoveCount} moves! (Optimal is ${minMoves})`;
+        let buttonLabel = 'Next Challenge ▶';
+
+        if (struggling) {
+          // If struggling, keep Rowan in the same difficulty tier to reinforce mechanics
+          const sameTierIndices = RUSH_HOUR_LEVELS.map((lvl, idx) => ({ lvl, idx })).filter(
+            ({ lvl, idx }) => lvl.difficulty === currentLevel.difficulty && idx !== levelIndex
+          );
+
+          // Prefer an uncompleted level in the same tier
+          const uncompletedInTier = sameTierIndices.find(
+            ({ lvl }) => !completedLevels.has(lvl.id)
+          );
+
+          if (uncompletedInTier) {
+            targetIndex = uncompletedInTier.idx;
+          } else if (sameTierIndices.length > 0) {
+            targetIndex = sameTierIndices[0].idx;
+          } else {
+            targetIndex = levelIndex;
+          }
+
+          headline = 'Great Effort & Perseverance! 🌟';
+          explanation = `You worked hard and solved that tricky jam! Let's practice another ${currentLevel.difficulty} puzzle so you master this sliding pattern!`;
+          buttonLabel = 'Practice Similar Card ▶';
+
+          const encourageMsg = `Super effort, ${playerName}! You stuck with it and cleared the jam! Let's practice another ${currentLevel.difficulty} puzzle together! +5 Stars!`;
+          setCommentary(encourageMsg);
+          void speak(encourageMsg);
+        } else if (mastered) {
+          // Mastered cleanly: advance to next level/tier
+          targetIndex = Math.min(RUSH_HOUR_LEVELS.length - 1, levelIndex + 1);
+          headline = 'Mastery Unlocked! 🏆';
+          explanation = `Lightning fast driving! You solved this in only ${newMoveCount} moves (optimal is ${minMoves}) with zero hints or resets! Ready for bigger traffic jams!`;
+          buttonLabel = 'Next Challenge ▶';
+
+          const masterMsg = `Zoom! Incredible driving, ${playerName}! You mastered that jam like a pro! Ready for the next challenge! +5 Stars!`;
+          setCommentary(masterMsg);
+          void speak(masterMsg);
+        } else {
+          // Steady progress
+          targetIndex = Math.min(RUSH_HOUR_LEVELS.length - 1, levelIndex + 1);
+          const winMsg = `Yee-haw! The red car zoomed out to freedom! Fantastic job, ${playerName}! +5 Bonus Stars!`;
+          setCommentary(winMsg);
+          void speak(winMsg);
+        }
+
+        setEvaluation({
+          isMastered: mastered,
+          isStruggling: struggling,
+          recommendedLevelIndex: targetIndex,
+          headline,
+          explanation,
+          buttonLabel,
+        });
       }
     },
-    [vehicles, won, exitingCar, currentLevel.id, profile.id, playerName]
+    [
+      vehicles,
+      won,
+      exitingCar,
+      currentLevel,
+      levelIndex,
+      moveCount,
+      hintsUsedThisLevel,
+      resetsThisLevel,
+      completedLevels,
+      profile.id,
+      playerName,
+    ]
   );
 
   // Undo move
@@ -141,6 +233,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
   // Reset current level
   const handleReset = () => {
     sfx.soft();
+    setResetsThisLevel((c) => c + 1);
     setVehicles(currentLevel.vehicles.map((v) => ({ ...v })));
     setHistory([]);
     setSelectedId('red');
@@ -155,6 +248,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
   const handleAskHint = () => {
     if (won) return;
     sfx.star();
+    setHintsUsedThisLevel((c) => c + 1);
 
     const solution = solveRushHour(vehicles);
     if (!solution || solution.length === 0) {
@@ -695,23 +789,62 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
           <div
             className="card"
             style={{
-              maxWidth: '460px',
+              maxWidth: '480px',
               padding: '28px',
               textAlign: 'center',
               background: 'linear-gradient(145deg, #ffffff, #fef3c7)',
               borderRadius: '32px',
-              border: '5px solid #facc15',
+              border: evaluation?.isStruggling ? '5px solid #38bdf8' : '5px solid #facc15',
               boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
               color: '#0f172a',
             }}
           >
-            <div style={{ fontSize: '54px', marginBottom: '8px' }}>🚗💨🎉</div>
-            <h1 style={{ fontSize: '28px', margin: '0 0 8px', color: '#b45309' }}>
-              Traffic Jam Solved!
+            <div style={{ fontSize: '54px', marginBottom: '8px' }}>
+              {evaluation?.isMastered ? '🏆🚗💨' : evaluation?.isStruggling ? '💪🧩🚙' : '🚗💨🎉'}
+            </div>
+            <h1 style={{ fontSize: '26px', margin: '0 0 8px', color: '#b45309' }}>
+              {evaluation?.headline || 'Traffic Jam Solved!'}
             </h1>
-            <p style={{ fontSize: '16px', margin: '0 0 16px', color: '#334155' }}>
-              Rowan zoomed the red escape car out of the traffic jam in <b>{moveCount}</b> moves!
+            <p style={{ fontSize: '15px', margin: '0 0 14px', color: '#334155' }}>
+              {evaluation?.explanation ||
+                `Rowan zoomed the red escape car out of the traffic jam in ${moveCount} moves!`}
             </p>
+
+            {/* Adaptive Progression Banner */}
+            {evaluation?.isStruggling && (
+              <div
+                style={{
+                  background: '#e0f2fe',
+                  border: '2px solid #38bdf8',
+                  borderRadius: '16px',
+                  padding: '8px 14px',
+                  marginBottom: '16px',
+                  fontSize: '13px',
+                  color: '#0369a1',
+                  fontWeight: 700,
+                }}
+              >
+                🔄 <b>Adaptive Practice:</b> Practicing another <b>{currentLevel.difficulty}</b> puzzle
+                to build confidence and pattern mastery!
+              </div>
+            )}
+            {evaluation?.isMastered && (
+              <div
+                style={{
+                  background: '#fef08a',
+                  border: '2px solid #eab308',
+                  borderRadius: '16px',
+                  padding: '8px 14px',
+                  marginBottom: '16px',
+                  fontSize: '13px',
+                  color: '#854d0e',
+                  fontWeight: 700,
+                }}
+              >
+                ⭐ <b>Mastery Unlocked:</b> Optimal speed achieved! Leveling up!
+              </div>
+            )}
+
             <div
               style={{
                 display: 'inline-block',
@@ -726,27 +859,41 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
               ⭐ +5 Stars Earned! ⭐
             </div>
 
-            <div className="row justify-center gap-12">
-              {levelIndex + 1 < RUSH_HOUR_LEVELS.length && (
-                <button
-                  className="btn primary big"
-                  data-autofocus
-                  style={{ padding: '12px 28px', fontSize: '18px', borderRadius: '26px' }}
-                  onClick={() => loadLevel(levelIndex + 1)}
-                >
-                  Next Challenge ▶
-                </button>
-              )}
+            <div className="row justify-center gap-12" style={{ flexWrap: 'wrap' }}>
+              <button
+                className="btn primary big"
+                data-autofocus
+                style={{ padding: '12px 26px', fontSize: '17px', borderRadius: '26px' }}
+                onClick={() =>
+                  loadLevel(
+                    evaluation
+                      ? evaluation.recommendedLevelIndex
+                      : (levelIndex + 1) % RUSH_HOUR_LEVELS.length
+                  )
+                }
+              >
+                {evaluation?.buttonLabel || 'Next Challenge ▶'}
+              </button>
               <button
                 className="btn"
-                style={{ padding: '12px 24px', fontSize: '18px', borderRadius: '26px' }}
+                style={{ padding: '12px 20px', fontSize: '16px', borderRadius: '26px' }}
                 onClick={() => loadLevel(levelIndex)}
               >
                 ↺ Replay
               </button>
               <button
                 className="btn"
-                style={{ padding: '12px 24px', fontSize: '18px', borderRadius: '26px' }}
+                style={{ padding: '12px 20px', fontSize: '16px', borderRadius: '26px' }}
+                onClick={() => {
+                  setWon(false);
+                  setShowLevelModal(true);
+                }}
+              >
+                📋 Choose Card
+              </button>
+              <button
+                className="btn"
+                style={{ padding: '12px 20px', fontSize: '16px', borderRadius: '26px' }}
                 onClick={onExit}
               >
                 🗺️ Done

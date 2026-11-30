@@ -56,7 +56,7 @@ describe('Rush Hour UI & Interaction', () => {
 
     expect(screen.getByText(/Rush Hour: Traffic Jam/i)).toBeTruthy();
     expect(screen.getByText(/Level 1: Clear the Road/i)).toBeTruthy();
-    expect(screen.getByText(/EXIT ▶/i)).toBeTruthy();
+    expect(screen.getByText('EXIT')).toBeTruthy();
     expect(screen.getByText(/Moves: 0/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Hint/i })).toBeTruthy();
   });
@@ -164,9 +164,50 @@ describe('Rush Hour UI & Interaction', () => {
     fireEvent.click(rightBtn);
     fireEvent.click(rightBtn);
 
-    expect(screen.getByText(/Traffic Jam Solved!/i)).toBeTruthy();
+    expect(screen.getByText(/Mastery Unlocked!/i)).toBeTruthy();
     expect(screen.getByText(/⭐ \+5 Stars Earned! ⭐/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Next Challenge ▶/i })).toBeTruthy();
+  });
+
+  it('adapts difficulty when user struggles, recommending similar card in same tier', () => {
+    render(
+      <RushHour
+        profile={mockProfile}
+        theme={mockTheme}
+        onExit={() => {}}
+        onComplete={() => {}}
+      />
+    );
+
+    // Ask for a hint (flags hint usage as struggle/learning indicator)
+    const hintBtn = screen.getByRole('button', { name: /Hint/i });
+    fireEvent.click(hintBtn);
+
+    // Solve Level 1:
+    // Step 1: Slide Yellow Taxi UP out of row 2
+    const taxiBtn = screen.getByRole('button', { name: /Yellow Taxi/i });
+    fireEvent.click(taxiBtn);
+    const upBtn = screen.getByRole('button', { name: /▲ Up/i });
+    fireEvent.click(upBtn);
+
+    // Step 2: Red Racer slides right to exit
+    const redBtn = screen.getByRole('button', { name: /Red Racer/i });
+    fireEvent.click(redBtn);
+    const rightBtn = screen.getByRole('button', { name: /Right ▶/i });
+    fireEvent.click(rightBtn);
+    fireEvent.click(rightBtn);
+    fireEvent.click(rightBtn);
+
+    // Should recommend adaptive practice in the same difficulty tier
+    expect(screen.getByText(/Great Effort & Perseverance!/i)).toBeTruthy();
+    expect(screen.getByText(/Adaptive Practice:/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Practice Similar Card ▶/i })).toBeTruthy();
+
+    // Clicking Practice Similar Card loads next peer card in same Junior tier
+    const practiceBtn = screen.getByRole('button', { name: /Practice Similar Card ▶/i });
+    fireEvent.click(practiceBtn);
+
+    expect(screen.getAllByText(/Junior/i).length).toBeGreaterThan(0);
   });
 
   it('opens challenge card modal and switches levels', () => {
