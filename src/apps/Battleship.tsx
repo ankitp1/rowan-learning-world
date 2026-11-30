@@ -513,33 +513,39 @@ export default function Battleship({ profile, theme, onExit, onComplete }: MiniA
 
           {/* Companion Dialogue & Commentary Bar */}
           <div
-            className="card"
             style={{
-              padding: '12px 20px',
+              padding: '14px 22px',
               marginBottom: '16px',
               display: 'flex',
               alignItems: 'center',
               gap: '16px',
-              background: 'var(--panel)',
-              border: '3px solid rgba(255,255,255,0.8)',
+              background: 'rgba(255, 255, 255, 0.96)',
+              borderRadius: '24px',
+              border: '3px solid #38bdf8',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
+              color: '#0f172a',
             }}
           >
             <HelperAvatar theme={theme} size={64} mood={stage === 'victory' ? 'cheer' : 'talking'} />
             <div style={{ flex: 1, textAlign: 'left' }}>
               <div className="row align-center gap-8">
-                <b style={{ fontSize: '16px', color: 'var(--primary)' }}>{companionName}</b>
+                <b style={{ fontSize: '18px', color: '#0369a1' }}>{companionName}</b>
                 <span
                   className="badge-pill"
                   style={{
-                    fontSize: '11px',
+                    fontSize: '12px',
+                    fontWeight: 700,
                     background: turn === 'player' ? '#dcfce7' : '#fef3c7',
                     color: turn === 'player' ? '#166534' : '#92400e',
+                    border: turn === 'player' ? '1px solid #86efac' : '1px solid #fde68a',
                   }}
                 >
                   {turn === 'player' ? '🎯 Your Turn to Fire' : `⌛ ${companionName} is Aiming...`}
                 </span>
               </div>
-              <p style={{ margin: '4px 0 0', fontSize: '16px', fontWeight: 600 }}>{commentary}</p>
+              <p style={{ margin: '6px 0 0', fontSize: '17px', fontWeight: 600, color: '#1e293b' }}>
+                {commentary}
+              </p>
             </div>
 
             {stage === 'playing' && (
