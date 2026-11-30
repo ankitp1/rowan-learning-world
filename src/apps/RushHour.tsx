@@ -393,7 +393,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
         <button
           className="back"
           onClick={onExit}
-          aria-label="Back to Games"
+          aria-label="Back to Island"
         >
           ⬅
         </button>

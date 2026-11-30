@@ -82,19 +82,20 @@ A dedicated `🏡 Real-World Mission` card on the Hub map prompts the child to e
   * **Coin Count**: Identify coins, tally values, and compare piles.
   * **Treasure Add**: Visual gem addition into the treasure chest.
   * **Sneaky Thief**: Subtraction with missing parts and visual counters.
-* **World Explorer & Geography**:
+* **World Explorer & Geography (Games Island)**:
   * **Interactive World Map**: Tap and learn all 7 continents.
   * **Complete the Flag**: Reconstruct national flags from color bars and emblems.
   * **Flag & Capital Trivia**: Country capitals, flags, and cultural facts.
   * **Geo Detective**: Clue-based country investigation.
   * **Wonder Trivia**: Historic world monuments and wonders.
-  * **Battleship (Naval Explorer)**: Seek and sink the companion armada with coordinate targeting (A1–E5). Features 5×5 (Quick), 6×6 (Explorer), and 7×7 (Grand Fleet) ocean radar grids, instant 1-tap fleet shuffle, strategic hunt AI, live sonar ping reconnaissance (revealing a 3×3 sector scan clue), and dual touch/TV remote targeting.
+  * **Passport Book**: Track and inspect collected national visas and stamps.
+* **Brain Island (Island 4: Logic, Spatial Reasoning & Strategy)**:
   * **Rush Hour (Traffic Jam)**: Slide cars and delivery trucks along their lanes to clear an exit path for the red escape car on a 6×6 grid.
     * **16 Curated Cards**: Spanning 4 progressive tiers: Junior (ages 4–6, 2–4 moves), Beginner (5–8 moves), Intermediate (10–14 moves), and Advanced (15–20 moves).
     * **Intelligent Adaptive Difficulty**: Automatically analyzes player struggle metrics (moves vs. optimal BFS minimum, resets, and hint reliance). If the child struggles, the game gently keeps them in the same difficulty tier with peer reinforcement cards (`Practice Similar Card ▶`) to solidify spatial intuition; on clean mastery, it celebrates and promotes them to the next tier (`Next Challenge ▶`).
     * **BFS Optimal Solver & "Why?" Explanations**: Includes a 1-tap **`💡 Hint`** button, **`▶ Step`** execution, and a dedicated **`❓ Why?`** button that explains in kid-friendly terms *why* moving a car helps (e.g., *"Sliding Yellow Taxi up clears Row 2 so the Red Racer has an open exit path!"*).
     * **Dual Control Schemes**: Fluid touch and drag for iPad and tablets (with iOS 9 legacy touch support) alongside full spatial D-pad remote controls with gold focus rings for Android TV.
-* **Brain Island (Logic & Memory)**:
+  * **Battleship (Naval Explorer)**: Seek and sink the companion armada with coordinate targeting (A1–E5). Features 5×5 (Quick), 6×6 (Explorer), and 7×7 (Grand Fleet) ocean radar grids, instant 1-tap fleet shuffle, strategic hunt AI, live sonar ping reconnaissance (revealing a 3×3 sector scan clue), and dual touch/TV remote targeting.
   * **Code Breaker**: Mastermind color and pattern logic.
   * **Tower Puzzle**: Tower of Hanoi with move-validation.
   * **Memory Match**: Card matching across pictures, letters, and numbers.

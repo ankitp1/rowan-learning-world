@@ -115,12 +115,12 @@ export const APPS: MiniApp[] = [
     component: lazy(() => import('../apps/Maze')),
   },
   {
-    id: 'battleship', title: 'Battleship', subject: 'games', icon: '🚢',
+    id: 'battleship', title: 'Battleship', subject: 'games', icon: '🚢', place: 'brain',
     blurb: 'Seek and sink the hidden fleet with coordinates', skills: [],
     component: lazy(() => import('../apps/Battleship')),
   },
   {
-    id: 'rush-hour', title: 'Rush Hour Traffic', subject: 'games', icon: '🚗',
+    id: 'rush-hour', title: 'Rush Hour Traffic', subject: 'games', icon: '🚗', place: 'brain',
     blurb: 'Slide the cars and clear the road for the red escape car', skills: [],
     component: lazy(() => import('../apps/RushHour')),
   },
