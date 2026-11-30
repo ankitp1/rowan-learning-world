@@ -1,0 +1,195 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, cleanup } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import RushHour from '../apps/RushHour';
+import { themeById } from '../core/themes';
+import type { Profile } from '../core/types';
+
+vi.mock('../core/speech', () => ({
+  speak: vi.fn(),
+  stopSpeaking: vi.fn(),
+  sfx: {
+    tap: vi.fn(),
+    soft: vi.fn(),
+    good: vi.fn(),
+    star: vi.fn(),
+    chest: vi.fn(),
+  },
+}));
+
+const mockProfile: Profile = {
+  id: 'rowan',
+  name: 'Rowan',
+  avatar: '🧒',
+  themeId: 'pirate',
+  stars: 42,
+  placementDone: true,
+  levels: {},
+  focusSkills: [],
+  stickers: [],
+  settings: {
+    dailyMinutes: 0,
+    hintMode: 'full',
+    speechRate: 0.9,
+    allowedThemes: [],
+    disabledApps: [],
+  },
+  createdAt: 1000,
+};
+
+const mockTheme = themeById('pirate');
+
+describe('Rush Hour UI & Interaction', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('renders Rush Hour header, companion bar, and exit gate', () => {
+    render(
+      <RushHour
+        profile={mockProfile}
+        theme={mockTheme}
+        onExit={() => {}}
+        onComplete={() => {}}
+      />
+    );
+
+    expect(screen.getByText(/Rush Hour: Traffic Jam/i)).toBeTruthy();
+    expect(screen.getByText(/Level 1: Clear the Road/i)).toBeTruthy();
+    expect(screen.getByText(/EXIT ▶/i)).toBeTruthy();
+    expect(screen.getByText(/Moves: 0/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Hint/i })).toBeTruthy();
+  });
+
+  it('allows selecting vehicles and displays slide buttons', () => {
+    render(
+      <RushHour
+        profile={mockProfile}
+        theme={mockTheme}
+        onExit={() => {}}
+        onComplete={() => {}}
+      />
+    );
+
+    // Initial selected car is red racer
+    expect(screen.getByText(/Slide Red Racer:/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /◀ Left/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Right ▶/i })).toBeTruthy();
+
+    // Select Yellow Taxi
+    const taxiBtn = screen.getByRole('button', { name: /Yellow Taxi/i });
+    fireEvent.click(taxiBtn);
+
+    expect(screen.getByText(/Slide Yellow Taxi:/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /▲ Up/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /▼ Down/i })).toBeTruthy();
+  });
+
+  it('slides vehicle, updates move count, and supports undo/reset', () => {
+    render(
+      <RushHour
+        profile={mockProfile}
+        theme={mockTheme}
+        onExit={() => {}}
+        onComplete={() => {}}
+      />
+    );
+
+    // Select Yellow Taxi
+    const taxiBtn = screen.getByRole('button', { name: /Yellow Taxi/i });
+    fireEvent.click(taxiBtn);
+
+    // Slide down
+    const downBtn = screen.getByRole('button', { name: /▼ Down/i });
+    fireEvent.click(downBtn);
+
+    expect(screen.getByText(/Moves: 1/i)).toBeTruthy();
+
+    // Undo
+    const undoBtn = screen.getByRole('button', { name: /↩ Undo/i });
+    fireEvent.click(undoBtn);
+    expect(screen.getByText(/Moves: 0/i)).toBeTruthy();
+
+    // Reset board
+    const resetBtn = screen.getByRole('button', { name: /↺ Reset Board/i });
+    fireEvent.click(resetBtn);
+    expect(screen.getByText(/Moves: 0/i)).toBeTruthy();
+  });
+
+  it('provides smart BFS hints', () => {
+    render(
+      <RushHour
+        profile={mockProfile}
+        theme={mockTheme}
+        onExit={() => {}}
+        onComplete={() => {}}
+      />
+    );
+
+    const hintBtn = screen.getByRole('button', { name: /Hint/i });
+    fireEvent.click(hintBtn);
+
+    // Hint step button should appear
+    expect(screen.getByText(/💡 Hint Ready/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /▶ Step/i })).toBeTruthy();
+
+    // Apply step
+    const stepBtn = screen.getByRole('button', { name: /▶ Step/i });
+    fireEvent.click(stepBtn);
+
+    expect(screen.getByText(/Moves: 1/i)).toBeTruthy();
+  });
+
+  it('completes Level 1 and triggers victory celebration', () => {
+    render(
+      <RushHour
+        profile={mockProfile}
+        theme={mockTheme}
+        onExit={() => {}}
+        onComplete={() => {}}
+      />
+    );
+
+    // Step 1: Slide Yellow Taxi UP out of row 2 (row 1 -> row 0)
+    const taxiBtn = screen.getByRole('button', { name: /Yellow Taxi/i });
+    fireEvent.click(taxiBtn);
+    const upBtn = screen.getByRole('button', { name: /▲ Up/i });
+    fireEvent.click(upBtn);
+
+    // Step 2: Select Red Racer and slide Right to exit (col 1 -> col 4)
+    const redBtn = screen.getByRole('button', { name: /Red Racer/i });
+    fireEvent.click(redBtn);
+    const rightBtn = screen.getByRole('button', { name: /Right ▶/i });
+    fireEvent.click(rightBtn);
+    fireEvent.click(rightBtn);
+    fireEvent.click(rightBtn);
+
+    expect(screen.getByText(/Traffic Jam Solved!/i)).toBeTruthy();
+    expect(screen.getByText(/⭐ \+5 Stars Earned! ⭐/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Next Challenge ▶/i })).toBeTruthy();
+  });
+
+  it('opens challenge card modal and switches levels', () => {
+    render(
+      <RushHour
+        profile={mockProfile}
+        theme={mockTheme}
+        onExit={() => {}}
+        onComplete={() => {}}
+      />
+    );
+
+    const cardsBtn = screen.getByRole('button', { name: /📋 Cards/i });
+    fireEvent.click(cardsBtn);
+
+    expect(screen.getByText(/Choose a Challenge Card/i)).toBeTruthy();
+    expect(screen.getByText(/Junior Cards/i)).toBeTruthy();
+    expect(screen.getByText(/Beginner Cards/i)).toBeTruthy();
+
+    // Select Level 2
+    const lvl2Btn = screen.getByRole('button', { name: /#2/i });
+    fireEvent.click(lvl2Btn);
+
+    expect(screen.getAllByText(/Level 2: Cross Traffic/i).length).toBeGreaterThan(0);
+  });
+});

@@ -81,6 +81,7 @@ A dedicated `🏡 Real-World Mission` card on the Hub map prompts the child to e
   * **Geo Detective**: Clue-based country investigation.
   * **Wonder Trivia**: Historic world monuments and wonders.
   * **Battleship (Naval Explorer)**: Seek and sink the companion armada with coordinate targeting (A1–E5). Features 5×5 (Quick), 6×6 (Explorer), and 7×7 (Grand Fleet) ocean grids, instant 1-tap fleet shuffle, strategic hunt AI, and live sonar ping reconnaissance.
+  * **Rush Hour (Traffic Jam)**: Slide cars and delivery trucks along their lanes to clear an exit path for the red escape car on a 6×6 grid. Features 16 challenge cards across 4 tiers (Junior ages 4–6, Beginner, Intermediate, Advanced), touch drag & tap controls for iPad/tablets, D-pad TV remote controls, undo/reset, and a built-in BFS optimal solver hint system.
 * **Brain Island (Logic & Memory)**:
   * **Code Breaker**: Mastermind color and pattern logic.
   * **Tower Puzzle**: Tower of Hanoi with move-validation.
@@ -112,7 +113,7 @@ Protected by a 3-second hold + times-table multiplication check + 4-digit PIN:
 
 * **Frontend**: React 19, TypeScript, Vite.
 * **Styling**: Custom Claymorphism & TV-safe CSS design system.
-* **Testing**: Vitest + jsdom (163 passing tests across 21 test suites).
+* **Testing**: Vitest + jsdom (174 passing tests across 23 test suites).
 * **Audio & Speech**: HTML5 Audio preloaded sound bites + Android TV UtteranceProgressListener bridge + Web Speech API fallback.
 * **Navigation**: Spatial D-Pad engine with 64px+ targets, focus rings, and autofocus management.
 * **Hosting & Backend**: Firebase Hosting + Cloud Firestore (secure rules with client synchronization).

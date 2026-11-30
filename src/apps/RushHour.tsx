@@ -1,0 +1,869 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { awardStars } from '../core/engine';
+import { sfx, speak, stopSpeaking } from '../core/speech';
+import type { MiniAppProps } from '../core/types';
+import { Confetti, HelperAvatar } from '../ui/Art';
+import {
+  BOARD_SIZE,
+  EXIT_ROW,
+  getSlideRange,
+  isLevelSolved,
+  isValidMove,
+  RUSH_HOUR_LEVELS,
+  solveRushHour,
+  type MoveStep,
+  type Vehicle,
+} from './rushHourLogic';
+
+export default function RushHour({ profile, theme, onExit, onComplete }: MiniAppProps) {
+  const [levelIndex, setLevelIndex] = useState(0);
+  const currentLevel = RUSH_HOUR_LEVELS[levelIndex] || RUSH_HOUR_LEVELS[0];
+
+  // Vehicles state for the current board
+  const [vehicles, setVehicles] = useState<Vehicle[]>(() =>
+    currentLevel.vehicles.map((v) => ({ ...v }))
+  );
+  const [history, setHistory] = useState<Vehicle[][]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>('red');
+  const [moveCount, setMoveCount] = useState(0);
+  const [won, setWon] = useState(false);
+  const [hintStep, setHintStep] = useState<MoveStep | null>(null);
+  const [commentary, setCommentary] = useState<string>('');
+  const [showLevelModal, setShowLevelModal] = useState(false);
+  const [completedLevels, setCompletedLevels] = useState<Set<number>>(() => new Set());
+  const [exitingCar, setExitingCar] = useState(false);
+
+  const companionName = theme.helper.name || 'Sheriff Woody';
+  const playerName = profile.name || 'Rowan';
+
+  // Load level
+  const loadLevel = useCallback(
+    (index: number) => {
+      const lvl = RUSH_HOUR_LEVELS[index] || RUSH_HOUR_LEVELS[0];
+      setLevelIndex(index);
+      setVehicles(lvl.vehicles.map((v) => ({ ...v })));
+      setHistory([]);
+      setSelectedId('red');
+      setMoveCount(0);
+      setWon(false);
+      setHintStep(null);
+      setExitingCar(false);
+
+      const msg = `Level ${lvl.id}: ${lvl.title}. Clear the traffic jam so the red car can escape!`;
+      setCommentary(msg);
+      void speak(msg);
+    },
+    []
+  );
+
+  // Initialize on mount
+  useEffect(() => {
+    stopSpeaking();
+    const lvl = currentLevel;
+    const msg = `Welcome to Rush Hour, ${playerName}! Slide the cars to let the red car zoom out the exit!`;
+    setCommentary(msg);
+    void speak(msg);
+    return () => {
+      stopSpeaking();
+    };
+  }, [playerName]);
+
+  // Selected vehicle object
+  const selectedVehicle = useMemo(
+    () => vehicles.find((v) => v.id === selectedId) || null,
+    [vehicles, selectedId]
+  );
+
+  // Current slide range for the selected vehicle
+  const slideRange = useMemo(() => {
+    if (!selectedVehicle) return null;
+    return getSlideRange(selectedVehicle, vehicles);
+  }, [selectedVehicle, vehicles]);
+
+  // Handle vehicle movement
+  const handleMove = useCallback(
+    (vehicleId: string, newPos: number) => {
+      if (won || exitingCar) return;
+      const v = vehicles.find((item) => item.id === vehicleId);
+      if (!v) return;
+
+      const currentPos = v.orientation === 'H' ? v.col : v.row;
+      if (newPos === currentPos) return;
+
+      if (!isValidMove(v, newPos, vehicles)) {
+        sfx.soft();
+        return;
+      }
+
+      sfx.tap();
+      setHistory((prev) => [...prev, vehicles.map((item) => ({ ...item }))]);
+
+      const updated = vehicles.map((item) => {
+        if (item.id !== vehicleId) return item;
+        return {
+          ...item,
+          col: item.orientation === 'H' ? newPos : item.col,
+          row: item.orientation === 'V' ? newPos : item.row,
+        };
+      });
+
+      setVehicles(updated);
+      setMoveCount((c) => c + 1);
+      setHintStep(null);
+
+      // Check win condition
+      if (isLevelSolved(updated)) {
+        setExitingCar(true);
+        sfx.chest();
+        setWon(true);
+        setCompletedLevels((prev) => new Set([...prev, currentLevel.id]));
+        awardStars(profile.id, 5);
+
+        const winMsg = `Yee-haw! The red car zoomed out to freedom! Fantastic job, ${playerName}! +5 Bonus Stars!`;
+        setCommentary(winMsg);
+        void speak(winMsg);
+      }
+    },
+    [vehicles, won, exitingCar, currentLevel.id, profile.id, playerName]
+  );
+
+  // Undo move
+  const handleUndo = () => {
+    if (history.length === 0 || won) return;
+    sfx.soft();
+    const previous = history[history.length - 1];
+    setHistory((prev) => prev.slice(0, -1));
+    setVehicles(previous);
+    setMoveCount((c) => Math.max(0, c - 1));
+    setHintStep(null);
+  };
+
+  // Reset current level
+  const handleReset = () => {
+    sfx.soft();
+    setVehicles(currentLevel.vehicles.map((v) => ({ ...v })));
+    setHistory([]);
+    setSelectedId('red');
+    setMoveCount(0);
+    setWon(false);
+    setHintStep(null);
+    setExitingCar(false);
+    void speak('Board reset. Ready to try again!');
+  };
+
+  // Ask for Hint
+  const handleAskHint = () => {
+    if (won) return;
+    sfx.star();
+
+    const solution = solveRushHour(vehicles);
+    if (!solution || solution.length === 0) {
+      const msg = 'Keep sliding open spaces or reset to try a fresh path!';
+      setCommentary(msg);
+      void speak(msg);
+      return;
+    }
+
+    const nextStep = solution[0];
+    setHintStep(nextStep);
+    setSelectedId(nextStep.vehicleId);
+
+    const stepVehicle = vehicles.find((v) => v.id === nextStep.vehicleId);
+    const vName = stepVehicle ? stepVehicle.name : 'car';
+    const hintMsg = `Hint: Slide the ${vName} ${nextStep.direction} ${nextStep.delta} space${nextStep.delta > 1 ? 's' : ''}!`;
+    setCommentary(hintMsg);
+    void speak(hintMsg);
+  };
+
+  // Auto-apply hint (step forward)
+  const handleApplyHint = () => {
+    if (!hintStep || won) return;
+    const v = vehicles.find((item) => item.id === hintStep.vehicleId);
+    if (!v) return;
+
+    const currentPos = v.orientation === 'H' ? v.col : v.row;
+    const delta =
+      hintStep.direction === 'right' || hintStep.direction === 'down'
+        ? hintStep.delta
+        : -hintStep.delta;
+    handleMove(v.id, currentPos + delta);
+  };
+
+  // Keyboard navigation for TV remote / D-Pad
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (won || showLevelModal) return;
+
+      if (!selectedVehicle) {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          setSelectedId(vehicles[0]?.id || 'red');
+        }
+        return;
+      }
+
+      if (selectedVehicle.orientation === 'H') {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          handleMove(selectedVehicle.id, selectedVehicle.col - 1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          handleMove(selectedVehicle.id, selectedVehicle.col + 1);
+        } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          // Switch to nearest vertical vehicle
+          const other = vehicles.find(
+            (v) =>
+              v.id !== selectedVehicle.id &&
+              (e.key === 'ArrowUp' ? v.row < selectedVehicle.row : v.row > selectedVehicle.row)
+          );
+          if (other) setSelectedId(other.id);
+        }
+      } else {
+        // Vertical vehicle
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          handleMove(selectedVehicle.id, selectedVehicle.row - 1);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          handleMove(selectedVehicle.id, selectedVehicle.row + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          // Switch to nearest horizontal vehicle
+          const other = vehicles.find(
+            (v) =>
+              v.id !== selectedVehicle.id &&
+              (e.key === 'ArrowLeft' ? v.col < selectedVehicle.col : v.col > selectedVehicle.col)
+          );
+          if (other) setSelectedId(other.id);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedVehicle, vehicles, won, showLevelModal, handleMove]);
+
+  // Touch and Drag implementation (Supports iPad iOS 9 TouchEvents & Modern PointerEvents)
+  const touchStartRef = useRef<{ id: string; clientX: number; clientY: number; startPos: number } | null>(
+    null
+  );
+
+  const startDrag = (vehicleId: string, clientX: number, clientY: number) => {
+    const v = vehicles.find((item) => item.id === vehicleId);
+    if (!v || won) return;
+    setSelectedId(v.id);
+    const startPos = v.orientation === 'H' ? v.col : v.row;
+    touchStartRef.current = { id: v.id, clientX, clientY, startPos };
+  };
+
+  const endDrag = (clientX: number, clientY: number, tileSizePx: number) => {
+    if (!touchStartRef.current) return;
+    const { id, clientX: startX, clientY: startY, startPos } = touchStartRef.current;
+    touchStartRef.current = null;
+
+    const v = vehicles.find((item) => item.id === id);
+    if (!v) return;
+
+    const deltaPx = v.orientation === 'H' ? clientX - startX : clientY - startY;
+    const steps = Math.round(deltaPx / (tileSizePx || 60));
+
+    if (steps !== 0) {
+      handleMove(v.id, startPos + steps);
+    }
+  };
+
+  return (
+    <div
+      className="game-screen rush-hour"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        padding: '12px 16px',
+        width: '100%',
+        minHeight: '100vh',
+        boxSizing: 'border-box',
+        background: 'radial-gradient(circle at 50% 20%, #1e293b 0%, #0f172a 100%)',
+        color: '#f8fafc',
+      }}
+    >
+      {/* Top Banner Navigation */}
+      <header
+        role="banner"
+        style={{
+          width: '100%',
+          maxWidth: '800px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: '10px',
+          gap: '8px',
+        }}
+      >
+        <button
+          className="back"
+          onClick={onExit}
+          aria-label="Back to Games"
+          style={{ padding: '6px 14px', fontSize: '20px', borderRadius: '18px' }}
+        >
+          ⬅
+        </button>
+
+        <div style={{ textAlign: 'center' }}>
+          <h2
+            style={{
+              margin: 0,
+              fontSize: '22px',
+              fontWeight: 800,
+              color: '#facc15',
+              textShadow: '0 2px 4px rgba(0,0,0,0.5)',
+            }}
+          >
+            🚗 Rush Hour: Traffic Jam
+          </h2>
+          <span style={{ fontSize: '13px', opacity: 0.85, color: '#93c5fd' }}>
+            {currentLevel.title} · {currentLevel.difficulty} ({currentLevel.minMoves} min moves)
+          </span>
+        </div>
+
+        <div className="row align-center gap-8">
+          <button
+            className="chip-btn"
+            style={{ padding: '6px 14px', fontSize: '13px' }}
+            onClick={() => setShowLevelModal(true)}
+          >
+            📋 Cards ({levelIndex + 1}/{RUSH_HOUR_LEVELS.length})
+          </button>
+          <span className="chip" style={{ fontSize: '14px', fontWeight: 800 }}>
+            ⭐ {profile.stars || 0}
+          </span>
+        </div>
+      </header>
+
+      {/* Companion Dialogue & Instructions */}
+      <div
+        style={{
+          width: '100%',
+          maxWidth: '700px',
+          padding: '12px 18px',
+          marginBottom: '12px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '14px',
+          background: 'rgba(255, 255, 255, 0.96)',
+          borderRadius: '22px',
+          border: '3px solid #f59e0b',
+          boxShadow: '0 6px 18px rgba(0,0,0,0.25)',
+          color: '#0f172a',
+        }}
+      >
+        <HelperAvatar theme={theme} size={54} mood={won ? 'cheer' : 'talking'} />
+        <div style={{ flex: 1, textAlign: 'left' }}>
+          <div className="row align-center gap-8">
+            <b style={{ fontSize: '16px', color: '#b45309' }}>{companionName}</b>
+            <span
+              className="badge-pill"
+              style={{
+                fontSize: '11px',
+                fontWeight: 700,
+                background: '#fef3c7',
+                color: '#92400e',
+                border: '1px solid #fde68a',
+              }}
+            >
+              Moves: {moveCount}
+            </span>
+            {hintStep && (
+              <span
+                className="badge-pill"
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  background: '#dcfce7',
+                  color: '#166534',
+                  border: '1px solid #86efac',
+                }}
+              >
+                💡 Hint Ready
+              </span>
+            )}
+          </div>
+          <p style={{ margin: '4px 0 0', fontSize: '15px', fontWeight: 600, color: '#1e293b' }}>
+            {commentary}
+          </p>
+        </div>
+
+        {/* Action buttons inside bar */}
+        <div className="row gap-6">
+          <button
+            className="btn"
+            style={{ padding: '6px 12px', fontSize: '13px', borderRadius: '16px' }}
+            onClick={handleAskHint}
+            disabled={won}
+            title="Ask for a Hint"
+          >
+            💡 Hint
+          </button>
+          {hintStep && (
+            <button
+              className="btn primary"
+              style={{ padding: '6px 12px', fontSize: '13px', borderRadius: '16px' }}
+              onClick={handleApplyHint}
+              disabled={won}
+              title="Apply 1 Step"
+            >
+              ▶ Step
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Main Rush Hour Parking Lot Grid Container */}
+      <div
+        style={{
+          position: 'relative',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginBottom: '16px',
+        }}
+      >
+        {/* 6x6 Parking Lot Board */}
+        <div
+          id="rush-hour-board"
+          style={{
+            position: 'relative',
+            width: 'min(86vw, 420px)',
+            height: 'min(86vw, 420px)',
+            background: '#334155',
+            borderRadius: '24px',
+            border: '6px solid #475569',
+            boxShadow: 'inset 0 4px 10px rgba(0,0,0,0.5), 0 12px 28px rgba(0,0,0,0.4)',
+            overflow: 'visible',
+            touchAction: 'none',
+          }}
+        >
+          {/* Subtle Grid Slot Markings (iOS 9 friendly absolute cells) */}
+          {Array.from({ length: BOARD_SIZE * BOARD_SIZE }).map((_, idx) => {
+            const r = Math.floor(idx / BOARD_SIZE);
+            const c = idx % BOARD_SIZE;
+            return (
+              <div
+                key={idx}
+                onClick={() => {
+                  if (!selectedVehicle || won) return;
+                  if (selectedVehicle.orientation === 'H' && r === selectedVehicle.row) {
+                    handleMove(selectedVehicle.id, c > selectedVehicle.col ? c - selectedVehicle.length + 1 : c);
+                  } else if (selectedVehicle.orientation === 'V' && c === selectedVehicle.col) {
+                    handleMove(selectedVehicle.id, r > selectedVehicle.row ? r - selectedVehicle.length + 1 : r);
+                  }
+                }}
+                style={{
+                  position: 'absolute',
+                  top: `${(r / BOARD_SIZE) * 100}%`,
+                  left: `${(c / BOARD_SIZE) * 100}%`,
+                  width: `${(1 / BOARD_SIZE) * 100}%`,
+                  height: `${(1 / BOARD_SIZE) * 100}%`,
+                  border: '1px dashed rgba(255, 255, 255, 0.1)',
+                  boxSizing: 'border-box',
+                }}
+              />
+            );
+          })}
+
+          {/* EXIT GATE MARKER (Row 2, Right Side) */}
+          <div
+            style={{
+              position: 'absolute',
+              top: `${(EXIT_ROW / BOARD_SIZE) * 100}%`,
+              right: '-36px',
+              width: '36px',
+              height: `${(1 / BOARD_SIZE) * 100}%`,
+              background: 'repeating-linear-gradient(45deg, #eab308, #eab308 8px, #1e293b 8px, #1e293b 16px)',
+              borderTopRightRadius: '12px',
+              borderBottomRightRadius: '12px',
+              border: '2px solid #facc15',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
+              color: '#fff',
+              fontWeight: 900,
+              fontSize: '12px',
+              writingMode: 'vertical-rl',
+              textShadow: '0 1px 2px #000',
+            }}
+          >
+            EXIT ▶
+          </div>
+
+          {/* VEHICLES LAYER */}
+          {vehicles.map((v) => {
+            const isH = v.orientation === 'H';
+            const isSel = selectedId === v.id;
+            const isHint = hintStep?.vehicleId === v.id;
+            const wPercent = isH ? (v.length / BOARD_SIZE) * 100 : (1 / BOARD_SIZE) * 100;
+            const hPercent = isH ? (1 / BOARD_SIZE) * 100 : (v.length / BOARD_SIZE) * 100;
+            const leftPercent = isH && v.isTarget && exitingCar ? 105 : (v.col / BOARD_SIZE) * 100;
+            const topPercent = (v.row / BOARD_SIZE) * 100;
+
+            return (
+              <div
+                key={v.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`${v.name}, ${v.orientation === 'H' ? 'horizontal' : 'vertical'}`}
+                className={`rush-car ${isSel ? 'selected' : ''} ${isHint ? 'hinted' : ''}`}
+                onClick={() => {
+                  setSelectedId(v.id);
+                  sfx.soft();
+                  if (v.isTarget) sfx.tap();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedId(v.id);
+                    sfx.tap();
+                  }
+                }}
+                // Pointer / Mouse drag
+                onPointerDown={(e) => startDrag(v.id, e.clientX, e.clientY)}
+                onPointerUp={(e) => {
+                  const boardEl = document.getElementById('rush-hour-board');
+                  const tileSize = boardEl ? boardEl.clientWidth / 6 : 60;
+                  endDrag(e.clientX, e.clientY, tileSize);
+                }}
+                // Legacy Touch Events for iPad iOS 9.3.5 Safari
+                onTouchStart={(e) => {
+                  if (e.touches[0]) {
+                    startDrag(v.id, e.touches[0].clientX, e.touches[0].clientY);
+                  }
+                }}
+                onTouchEnd={(e) => {
+                  const boardEl = document.getElementById('rush-hour-board');
+                  const tileSize = boardEl ? boardEl.clientWidth / 6 : 60;
+                  if (e.changedTouches[0]) {
+                    endDrag(e.changedTouches[0].clientX, e.changedTouches[0].clientY, tileSize);
+                  }
+                }}
+                style={{
+                  position: 'absolute',
+                  left: `${leftPercent}%`,
+                  top: `${topPercent}%`,
+                  width: `${wPercent}%`,
+                  height: `${hPercent}%`,
+                  padding: '3px',
+                  boxSizing: 'border-box',
+                  transition: exitingCar && v.isTarget ? 'left 0.8s ease-in' : 'left 0.16s ease, top 0.16s ease',
+                  zIndex: isSel ? 10 : 2,
+                  cursor: 'grab',
+                }}
+              >
+                {/* Visual Car Body */}
+                <div
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    background: v.color,
+                    borderRadius: isH ? '16px' : '16px',
+                    border: isSel
+                      ? '4px solid #facc15'
+                      : isHint
+                      ? '4px solid #22c55e'
+                      : '2px solid rgba(255, 255, 255, 0.7)',
+                    boxShadow: isSel
+                      ? '0 0 18px #facc15, inset 0 2px 4px rgba(255,255,255,0.6)'
+                      : '0 4px 10px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.4)',
+                    display: 'flex',
+                    flexDirection: isH ? 'row' : 'column',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '4px',
+                    boxSizing: 'border-box',
+                    position: 'relative',
+                  }}
+                >
+                  {/* Headlights / Windshield Styling */}
+                  <span style={{ fontSize: '18px', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.4))' }}>
+                    {v.icon}
+                  </span>
+
+                  {/* Red Car Star Badge */}
+                  {v.isTarget && (
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 900,
+                        background: '#fef08a',
+                        color: '#854d0e',
+                        padding: '1px 5px',
+                        borderRadius: '8px',
+                        letterSpacing: '0.5px',
+                      }}
+                    >
+                      ESCAPE
+                    </span>
+                  )}
+
+                  {/* Length Indicator / Tail */}
+                  <span style={{ fontSize: '11px', opacity: 0.8, color: '#fff', fontWeight: 700 }}>
+                    {v.length === 3 ? '🚛' : '🚗'}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Touch & D-pad Directional Slide Buttons for Selected Car */}
+      {selectedVehicle && !won && (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '8px',
+            marginBottom: '14px',
+          }}
+        >
+          <div className="row align-center gap-8">
+            <span style={{ fontSize: '14px', fontWeight: 700, color: '#93c5fd' }}>
+              Slide {selectedVehicle.name}:
+            </span>
+
+            {selectedVehicle.orientation === 'H' ? (
+              <>
+                <button
+                  className="btn"
+                  style={{ padding: '8px 20px', fontSize: '18px', borderRadius: '20px' }}
+                  onClick={() => handleMove(selectedVehicle.id, selectedVehicle.col - 1)}
+                  disabled={slideRange ? selectedVehicle.col <= slideRange.min : false}
+                >
+                  ◀ Left
+                </button>
+                <button
+                  className="btn"
+                  style={{ padding: '8px 20px', fontSize: '18px', borderRadius: '20px' }}
+                  onClick={() => handleMove(selectedVehicle.id, selectedVehicle.col + 1)}
+                  disabled={slideRange ? selectedVehicle.col >= slideRange.max : false}
+                >
+                  Right ▶
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  className="btn"
+                  style={{ padding: '8px 20px', fontSize: '18px', borderRadius: '20px' }}
+                  onClick={() => handleMove(selectedVehicle.id, selectedVehicle.row - 1)}
+                  disabled={slideRange ? selectedVehicle.row <= slideRange.min : false}
+                >
+                  ▲ Up
+                </button>
+                <button
+                  className="btn"
+                  style={{ padding: '8px 20px', fontSize: '18px', borderRadius: '20px' }}
+                  onClick={() => handleMove(selectedVehicle.id, selectedVehicle.row + 1)}
+                  disabled={slideRange ? selectedVehicle.row >= slideRange.max : false}
+                >
+                  ▼ Down
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Control Buttons (Undo, Reset, Level Switcher) */}
+      <div className="row justify-center gap-12" style={{ flexWrap: 'wrap' }}>
+        <button
+          className="btn"
+          style={{ padding: '10px 18px', fontSize: '15px', borderRadius: '22px' }}
+          onClick={handleUndo}
+          disabled={history.length === 0 || won}
+        >
+          ↩ Undo
+        </button>
+        <button
+          className="btn"
+          style={{ padding: '10px 18px', fontSize: '15px', borderRadius: '22px' }}
+          onClick={handleReset}
+          disabled={won}
+        >
+          ↺ Reset Board
+        </button>
+        <button
+          className="btn"
+          style={{ padding: '10px 18px', fontSize: '15px', borderRadius: '22px' }}
+          onClick={() => setShowLevelModal(true)}
+        >
+          🗂️ Next / Choose Card
+        </button>
+      </div>
+
+      {/* WIN OVERLAY CELEBRATION */}
+      {won && (
+        <div className="overlay" style={{ zIndex: 100 }}>
+          <Confetti />
+          <div
+            className="card"
+            style={{
+              maxWidth: '460px',
+              padding: '28px',
+              textAlign: 'center',
+              background: 'linear-gradient(145deg, #ffffff, #fef3c7)',
+              borderRadius: '32px',
+              border: '5px solid #facc15',
+              boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
+              color: '#0f172a',
+            }}
+          >
+            <div style={{ fontSize: '54px', marginBottom: '8px' }}>🚗💨🎉</div>
+            <h1 style={{ fontSize: '28px', margin: '0 0 8px', color: '#b45309' }}>
+              Traffic Jam Solved!
+            </h1>
+            <p style={{ fontSize: '16px', margin: '0 0 16px', color: '#334155' }}>
+              Rowan zoomed the red escape car out of the traffic jam in <b>{moveCount}</b> moves!
+            </p>
+            <div
+              style={{
+                display: 'inline-block',
+                background: '#fef08a',
+                color: '#854d0e',
+                fontWeight: 800,
+                padding: '6px 16px',
+                borderRadius: '20px',
+                marginBottom: '20px',
+              }}
+            >
+              ⭐ +5 Stars Earned! ⭐
+            </div>
+
+            <div className="row justify-center gap-12">
+              {levelIndex + 1 < RUSH_HOUR_LEVELS.length && (
+                <button
+                  className="btn primary big"
+                  data-autofocus
+                  style={{ padding: '12px 28px', fontSize: '18px', borderRadius: '26px' }}
+                  onClick={() => loadLevel(levelIndex + 1)}
+                >
+                  Next Challenge ▶
+                </button>
+              )}
+              <button
+                className="btn"
+                style={{ padding: '12px 24px', fontSize: '18px', borderRadius: '26px' }}
+                onClick={() => loadLevel(levelIndex)}
+              >
+                ↺ Replay
+              </button>
+              <button
+                className="btn"
+                style={{ padding: '12px 24px', fontSize: '18px', borderRadius: '26px' }}
+                onClick={onExit}
+              >
+                🗺️ Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CHALLENGE CARD SELECTOR MODAL */}
+      {showLevelModal && (
+        <div className="overlay" style={{ zIndex: 90 }} onClick={() => setShowLevelModal(false)}>
+          <div
+            className="card"
+            style={{
+              maxWidth: '560px',
+              maxHeight: '85vh',
+              overflowY: 'auto',
+              padding: '24px',
+              borderRadius: '28px',
+              background: '#1e293b',
+              color: '#f8fafc',
+              border: '3px solid #64748b',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="row justify-between align-center" style={{ width: '100%', marginBottom: '16px' }}>
+              <h2 style={{ margin: 0, fontSize: '22px', color: '#facc15' }}>
+                📋 Choose a Challenge Card
+              </h2>
+              <button
+                className="btn mini"
+                onClick={() => setShowLevelModal(false)}
+                style={{ padding: '4px 10px', fontSize: '16px' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
+              {(['Junior', 'Beginner', 'Intermediate', 'Advanced'] as const).map((tier) => {
+                const tierLevels = RUSH_HOUR_LEVELS.filter((lvl) => lvl.difficulty === tier);
+                if (tierLevels.length === 0) return null;
+
+                return (
+                  <div key={tier} style={{ textAlign: 'left' }}>
+                    <div
+                      style={{
+                        fontSize: '14px',
+                        fontWeight: 800,
+                        color:
+                          tier === 'Junior'
+                            ? '#4ade80'
+                            : tier === 'Beginner'
+                            ? '#38bdf8'
+                            : tier === 'Intermediate'
+                            ? '#fbbf24'
+                            : '#f87171',
+                        marginBottom: '6px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '1px',
+                      }}
+                    >
+                      {tier} Cards ({tier === 'Junior' ? 'Ages 4–6' : tier === 'Beginner' ? 'Ages 6–8' : 'Family'})
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '8px' }}>
+                      {tierLevels.map((lvl) => {
+                        const isDone = completedLevels.has(lvl.id);
+                        const isCurrent = currentLevel.id === lvl.id;
+                        return (
+                          <button
+                            key={lvl.id}
+                            className="btn"
+                            onClick={() => {
+                              const idx = RUSH_HOUR_LEVELS.findIndex((item) => item.id === lvl.id);
+                              loadLevel(idx);
+                              setShowLevelModal(false);
+                            }}
+                            style={{
+                              padding: '8px 10px',
+                              borderRadius: '16px',
+                              fontSize: '13px',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              background: isCurrent ? '#facc15' : isDone ? '#1e3a5f' : '#334155',
+                              color: isCurrent ? '#1e293b' : '#f8fafc',
+                              border: isCurrent ? '2px solid #fff' : '1px solid rgba(255,255,255,0.2)',
+                            }}
+                          >
+                            <span style={{ fontWeight: 800 }}>#{lvl.id}</span>
+                            <span style={{ fontSize: '11px', opacity: 0.85 }}>{lvl.minMoves} moves</span>
+                            {isDone && <span style={{ fontSize: '12px' }}>⭐ Done</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -120,6 +120,11 @@ export const APPS: MiniApp[] = [
     component: lazy(() => import('../apps/Battleship')),
   },
   {
+    id: 'rush-hour', title: 'Rush Hour Traffic', subject: 'games', icon: '🚗',
+    blurb: 'Slide the cars and clear the road for the red escape car', skills: [],
+    component: lazy(() => import('../apps/RushHour')),
+  },
+  {
     id: 'code-breaker', title: 'Code Breaker', subject: 'games', icon: '🔐', place: 'brain',
     blurb: 'Crack the secret code from the clues', skills: [],
     component: lazy(() => import('../apps/CodeBreaker.tsx')),

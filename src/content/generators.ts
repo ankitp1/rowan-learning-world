@@ -615,7 +615,9 @@ export function rhymeQuestion(skill: string, o: GenOpts = {}): Question {
   );
   for (const c of remaining) {
     if (ds.length >= 2) break;
-    ds.push(c);
+    if (!ds.some((x) => x.w === c.w || x.e === c.e)) {
+      ds.push(c);
+    }
   }
 
   const tag = (x: RhymeEntry) => {
