@@ -4,6 +4,7 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import Battleship, {
   placeFleet,
   chooseCompanionTarget,
+  getShipSegmentVisual,
   FLEETS,
   type PlacedShip,
 } from '../apps/Battleship';
@@ -105,6 +106,24 @@ describe('Battleship Logic - Fleet Placement & AI', () => {
     const target = chooseCompanionTarget(5, shots, playerFleet);
     const validNeighbors = ['1,2', '3,2', '2,1', '2,3'];
     expect(validNeighbors).toContain(`${target.r},${target.c}`);
+  });
+
+  it('generates connected curved hull visuals with enlarged icons for ships', () => {
+    const horizontalShip: PlacedShip = {
+      def: FLEETS[5][2], // flagship (length 3)
+      cells: ['1,0', '1,1', '1,2'],
+      hits: [],
+    };
+    const bow = getShipSegmentVisual(horizontalShip, 1, 0, false);
+    const mid = getShipSegmentVisual(horizontalShip, 1, 1, false);
+    const stern = getShipSegmentVisual(horizontalShip, 1, 2, false);
+    const hitMid = getShipSegmentVisual(horizontalShip, 1, 1, true);
+
+    expect(bow.borderRadius).toBe('22px 4px 4px 22px');
+    expect(mid.borderRadius).toBe('4px');
+    expect(stern.borderRadius).toBe('4px 22px 22px 4px');
+    expect(bow.icon).toBe('👑');
+    expect(hitMid.icon).toBe('💥');
   });
 });
 
