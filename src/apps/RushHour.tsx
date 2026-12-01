@@ -17,6 +17,7 @@ import {
   type MoveStep,
   type Vehicle,
 } from './rushHourLogic';
+import { RushHourVehicleArt } from './RushHourVehicleArt';
 
 export interface SolveEvaluation {
   isMastered: boolean;
@@ -719,7 +720,9 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
                   background: isGrabbedTrack
                     ? 'rgba(250, 204, 21, 0.22)'
                     : laneChevron
-                    ? 'rgba(56, 189, 248, 0.1)'
+                    ? 'rgba(56, 189, 248, 0.12)'
+                    : r === EXIT_ROW
+                    ? 'rgba(250, 204, 21, 0.06)'
                     : 'transparent',
                   borderRadius: isGrabbedTrack ? '12px' : '0',
                   display: 'flex',
@@ -859,94 +862,77 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
                   cursor: isGrabbed ? 'grabbing' : 'grab',
                 }}
               >
-                {/* Visual Car Body */}
+                {/* Top-Down SVG Vehicle Art */}
                 <div
                   style={{
                     width: '100%',
                     height: '100%',
-                    background: v.color,
-                    borderRadius: '16px',
-                    border: isBlocker
-                      ? '4px solid #ef4444'
-                      : isGrabbed
-                      ? '4px solid #fde047'
-                      : isSel
-                      ? '4px solid #facc15'
-                      : isHint
-                      ? '4px solid #22c55e'
-                      : '2px solid rgba(255, 255, 255, 0.7)',
-                    boxShadow: isBlocker
-                      ? '0 0 22px #ef4444, inset 0 2px 4px rgba(255,255,255,0.6)'
-                      : isGrabbed
-                      ? '0 0 0 4px rgba(250, 204, 21, 0.55), 0 12px 26px rgba(0, 0, 0, 0.55), inset 0 2px 6px rgba(255,255,255,0.75)'
-                      : isSel
-                      ? '0 0 18px #facc15, inset 0 2px 4px rgba(255,255,255,0.6)'
-                      : '0 4px 10px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.4)',
-                    display: 'flex',
-                    flexDirection: isH ? 'row' : 'column',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '4px 6px',
-                    boxSizing: 'border-box',
                     position: 'relative',
+                    borderRadius: '18px',
                   }}
                 >
-                  {/* Leading End: Open-direction arrow when grabbed, otherwise vehicle icon */}
-                  {isGrabbed && canSlideMinus ? (
+                  <RushHourVehicleArt
+                    vehicle={v}
+                    isSelected={isSel}
+                    isGrabbed={isGrabbed}
+                    isHinted={isHint}
+                    isBlocker={isBlocker}
+                  />
+
+                  {/* Glowing Grab & Drive Direction Badges overlaid on open ends */}
+                  {isGrabbed && canSlideMinus && (
                     <span
                       className="rush-drive-arrow"
                       style={{
-                        fontSize: '18px',
-                        fontWeight: 900,
+                        position: 'absolute',
+                        left: isH ? '4px' : '50%',
+                        top: isH ? '50%' : '4px',
+                        transform: isH ? 'translateY(-50%)' : 'translateX(-50%)',
+                        width: '24px',
+                        height: '24px',
+                        borderRadius: '50%',
+                        background: 'rgba(15, 23, 42, 0.85)',
+                        border: '2px solid #fde047',
                         color: '#fef08a',
-                        textShadow: '0 2px 4px rgba(0,0,0,0.75)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '13px',
+                        fontWeight: 900,
+                        pointerEvents: 'none',
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.55)',
                       }}
                     >
                       {isH ? '◀' : '▲'}
                     </span>
-                  ) : (
-                    <span style={{ fontSize: '18px', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.4))' }}>
-                      {v.icon}
-                    </span>
                   )}
 
-                  {/* Center Badge: Red Car ESCAPE or Grabbed icon */}
-                  {v.isTarget ? (
-                    <span
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 900,
-                        background: '#fef08a',
-                        color: '#854d0e',
-                        padding: '1px 5px',
-                        borderRadius: '8px',
-                        letterSpacing: '0.5px',
-                      }}
-                    >
-                      ESCAPE
-                    </span>
-                  ) : isGrabbed ? (
-                    <span style={{ fontSize: '18px', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.5))' }}>
-                      {v.icon}
-                    </span>
-                  ) : null}
-
-                  {/* Trailing End: Open-direction arrow when grabbed, otherwise length indicator */}
-                  {isGrabbed && canSlidePlus ? (
+                  {isGrabbed && canSlidePlus && (
                     <span
                       className="rush-drive-arrow"
                       style={{
-                        fontSize: '18px',
-                        fontWeight: 900,
+                        position: 'absolute',
+                        right: isH ? '4px' : undefined,
+                        left: isH ? undefined : '50%',
+                        bottom: isH ? undefined : '4px',
+                        top: isH ? '50%' : undefined,
+                        transform: isH ? 'translateY(-50%)' : 'translateX(-50%)',
+                        width: '24px',
+                        height: '24px',
+                        borderRadius: '50%',
+                        background: 'rgba(15, 23, 42, 0.85)',
+                        border: '2px solid #fde047',
                         color: '#fef08a',
-                        textShadow: '0 2px 4px rgba(0,0,0,0.75)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '13px',
+                        fontWeight: 900,
+                        pointerEvents: 'none',
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.55)',
                       }}
                     >
                       {isH ? '▶' : '▼'}
-                    </span>
-                  ) : (
-                    <span style={{ fontSize: '11px', opacity: 0.8, color: '#fff', fontWeight: 700 }}>
-                      {v.length === 3 ? '🚛' : '🚗'}
                     </span>
                   )}
                 </div>
