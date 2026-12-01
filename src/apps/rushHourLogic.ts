@@ -19,10 +19,25 @@ export interface Vehicle {
   isTarget?: boolean; // Red Car
 }
 
+export type RushHourDifficulty = 'Junior' | 'Beginner' | 'Intermediate' | 'Advanced';
+
+export const RUSH_HOUR_DIFFICULTIES: {
+  key: RushHourDifficulty;
+  label: string;
+  badge: string;
+  color: string;
+  range: string;
+}[] = [
+  { key: 'Junior', label: 'Junior', badge: '🌱', color: '#4ade80', range: 'Ages 4–6 · 2–4 moves' },
+  { key: 'Beginner', label: 'Beginner', badge: '🚗', color: '#38bdf8', range: 'Ages 6–8 · 5–8 moves' },
+  { key: 'Intermediate', label: 'Intermediate', badge: '🚛', color: '#fbbf24', range: '9–14 moves' },
+  { key: 'Advanced', label: 'Advanced', badge: '🏆', color: '#f87171', range: '15–20 moves' },
+];
+
 export interface RushHourLevel {
   id: number;
   title: string;
-  difficulty: 'Junior' | 'Beginner' | 'Intermediate' | 'Advanced';
+  difficulty: RushHourDifficulty;
   minMoves: number;
   description: string;
   vehicles: Vehicle[];
@@ -214,11 +229,12 @@ export function solveRushHour(vehicles: Vehicle[]): MoveStep[] | null {
   const queue: QueueNode[] = [{ state: vehicles, path: [] }];
 
   // Limit iterations to prevent memory lockup in extreme cases
+  let head = 0;
   let iterations = 0;
-  const maxIterations = 25000;
+  const maxIterations = 45000;
 
-  while (queue.length > 0 && iterations++ < maxIterations) {
-    const { state, path } = queue.shift()!;
+  while (head < queue.length && iterations++ < maxIterations) {
+    const { state, path } = queue[head++];
 
     if (isLevelSolved(state)) {
       return path;
@@ -274,259 +290,5 @@ export function solveRushHour(vehicles: Vehicle[]): MoveStep[] | null {
   return null;
 }
 
-/**
- * 20 Carefully graded Rush Hour challenge cards.
- * Tiered for Rowan (age 5) up through family play!
- */
-export const RUSH_HOUR_LEVELS: RushHourLevel[] = [
-  // --- JUNIOR / STARTER (2 - 5 moves, great for learning) ---
-  {
-    id: 1,
-    title: 'Level 1: Clear the Road',
-    difficulty: 'Junior',
-    minMoves: 2,
-    description: 'Slide the yellow taxi down to let Rowan’s red car escape!',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 1, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 'c1', name: 'Yellow Taxi', icon: '🚕', row: 1, col: 3, length: 2, orientation: 'V', color: '#eab308' },
-    ],
-  },
-  {
-    id: 2,
-    title: 'Level 2: Cross Traffic',
-    difficulty: 'Junior',
-    minMoves: 3,
-    description: 'Slide the green pickup up and the blue car out of the way.',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 0, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 'c1', name: 'Green Pickup', icon: '🛻', row: 1, col: 2, length: 2, orientation: 'V', color: '#22c55e' },
-      { id: 'c2', name: 'Blue Sedan', icon: '🚙', row: 2, col: 3, length: 2, orientation: 'V', color: '#3b82f6' },
-    ],
-  },
-  {
-    id: 3,
-    title: 'Level 3: Two Big Trucks',
-    difficulty: 'Junior',
-    minMoves: 4,
-    description: 'Make room between the delivery trucks!',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 1, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 't1', name: 'Purple Truck', icon: '🚛', row: 1, col: 3, length: 3, orientation: 'V', color: '#a855f7' },
-      { id: 'c1', name: 'Orange Bug', icon: '🏎️', row: 4, col: 2, length: 2, orientation: 'H', color: '#f97316' },
-      { id: 'c2', name: 'Cyan Cruiser', icon: '🚓', row: 0, col: 3, length: 2, orientation: 'H', color: '#06b6d4' },
-    ],
-  },
-  {
-    id: 4,
-    title: 'Level 4: Parking Shuffle',
-    difficulty: 'Junior',
-    minMoves: 5,
-    description: 'Shuffle the cars back and forth to open row 2.',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 0, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 'c1', name: 'Yellow Taxi', icon: '🚕', row: 0, col: 2, length: 2, orientation: 'V', color: '#eab308' },
-      { id: 'c2', name: 'Green Car', icon: '🚙', row: 2, col: 2, length: 2, orientation: 'V', color: '#22c55e' },
-      { id: 'c3', name: 'Blue Bug', icon: '🏎️', row: 4, col: 2, length: 2, orientation: 'H', color: '#3b82f6' },
-      { id: 'c4', name: 'Pink Sedan', icon: '🚗', row: 1, col: 4, length: 2, orientation: 'V', color: '#ec4899' },
-    ],
-  },
-  {
-    id: 5,
-    title: 'Level 5: School Bus Stop',
-    difficulty: 'Junior',
-    minMoves: 4,
-    description: 'Slide the green car and school bus so the red car can zoom out!',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 1, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 't1', name: 'Yellow Bus', icon: '🚌', row: 0, col: 3, length: 3, orientation: 'V', color: '#facc15' },
-      { id: 'c1', name: 'Green Car', icon: '🚙', row: 4, col: 2, length: 2, orientation: 'H', color: '#22c55e' },
-      { id: 'c2', name: 'Purple Sedan', icon: '🚗', row: 4, col: 0, length: 2, orientation: 'V', color: '#a855f7' },
-    ],
-  },
 
-  // --- BEGINNER (6 - 9 moves) ---
-  {
-    id: 6,
-    title: 'Level 6: Main Street Gridlock',
-    difficulty: 'Beginner',
-    minMoves: 6,
-    description: 'Classic starter challenge with multiple crossing lanes.',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 1, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 'c1', name: 'Green Car', icon: '🚙', row: 0, col: 0, length: 2, orientation: 'V', color: '#22c55e' },
-      { id: 'c2', name: 'Yellow Taxi', icon: '🚕', row: 0, col: 3, length: 2, orientation: 'V', color: '#eab308' },
-      { id: 'c3', name: 'Orange Bug', icon: '🏎️', row: 2, col: 3, length: 2, orientation: 'V', color: '#f97316' },
-      { id: 'c4', name: 'Blue Sedan', icon: '🚙', row: 4, col: 2, length: 2, orientation: 'H', color: '#3b82f6' },
-      { id: 't1', name: 'Purple Truck', icon: '🚛', row: 1, col: 5, length: 3, orientation: 'V', color: '#a855f7' },
-    ],
-  },
-  {
-    id: 7,
-    title: 'Level 7: Double Truck Block',
-    difficulty: 'Beginner',
-    minMoves: 7,
-    description: 'Two large trucks are standing in the way.',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 1, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 't1', name: 'Blue Semi', icon: '🚛', row: 0, col: 3, length: 3, orientation: 'V', color: '#2563eb' },
-      { id: 't2', name: 'Green Tanker', icon: '🚚', row: 3, col: 1, length: 3, orientation: 'H', color: '#16a34a' },
-      { id: 'c1', name: 'Yellow Taxi', icon: '🚕', row: 3, col: 4, length: 2, orientation: 'V', color: '#eab308' },
-      { id: 'c2', name: 'Cyan Bug', icon: '🏎️', row: 4, col: 5, length: 2, orientation: 'V', color: '#06b6d4' },
-    ],
-  },
-  {
-    id: 8,
-    title: 'Level 8: Highway Merge',
-    difficulty: 'Beginner',
-    minMoves: 8,
-    description: 'Slide cars back and forth to create an opening.',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 1, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 'c1', name: 'Green Car', icon: '🚙', row: 0, col: 1, length: 2, orientation: 'V', color: '#22c55e' },
-      { id: 'c2', name: 'Yellow Taxi', icon: '🚕', row: 1, col: 3, length: 2, orientation: 'V', color: '#eab308' },
-      { id: 'c3', name: 'Blue Bug', icon: '🏎️', row: 3, col: 2, length: 2, orientation: 'H', color: '#3b82f6' },
-      { id: 't1', name: 'Cyan Bus', icon: '🚌', row: 1, col: 4, length: 3, orientation: 'V', color: '#06b6d4' },
-      { id: 'c4', name: 'Purple Car', icon: '🚗', row: 4, col: 4, length: 2, orientation: 'H', color: '#a855f7' },
-    ],
-  },
-  {
-    id: 9,
-    title: 'Level 9: Tight Corner',
-    difficulty: 'Beginner',
-    minMoves: 9,
-    description: 'Work your way through the tight corners of the garage.',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 0, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 'c1', name: 'Yellow Taxi', icon: '🚕', row: 0, col: 2, length: 2, orientation: 'V', color: '#eab308' },
-      { id: 'c2', name: 'Blue Sedan', icon: '🚙', row: 1, col: 3, length: 2, orientation: 'H', color: '#3b82f6' },
-      { id: 't1', name: 'Purple Semi', icon: '🚛', row: 1, col: 5, length: 3, orientation: 'V', color: '#a855f7' },
-      { id: 'c3', name: 'Green Car', icon: '🛻', row: 2, col: 2, length: 2, orientation: 'V', color: '#22c55e' },
-      { id: 'c4', name: 'Orange Bug', icon: '🏎️', row: 4, col: 1, length: 2, orientation: 'H', color: '#f97316' },
-      { id: 'c5', name: 'Pink Cruiser', icon: '🚓', row: 4, col: 3, length: 2, orientation: 'V', color: '#ec4899' },
-    ],
-  },
-  {
-    id: 10,
-    title: 'Level 10: Downtown Loop',
-    difficulty: 'Beginner',
-    minMoves: 9,
-    description: 'Clear the busy downtown loop so the red car can reach the highway.',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 1, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 'c1', name: 'Lime Bug', icon: '🏎️', row: 0, col: 2, length: 2, orientation: 'H', color: '#84cc16' },
-      { id: 't1', name: 'Blue Truck', icon: '🚛', row: 0, col: 4, length: 3, orientation: 'V', color: '#2563eb' },
-      { id: 'c2', name: 'Yellow Taxi', icon: '🚕', row: 1, col: 3, length: 2, orientation: 'V', color: '#eab308' },
-      { id: 'c3', name: 'Orange Sedan', icon: '🚙', row: 3, col: 1, length: 2, orientation: 'H', color: '#f97316' },
-      { id: 'c4', name: 'Purple Car', icon: '🚗', row: 4, col: 2, length: 2, orientation: 'V', color: '#a855f7' },
-      { id: 'c5', name: 'Pink Car', icon: '🛻', row: 5, col: 3, length: 2, orientation: 'H', color: '#ec4899' },
-    ],
-  },
-
-  // --- INTERMEDIATE (10 - 14 moves) ---
-  {
-    id: 11,
-    title: 'Level 11: The Quad Block',
-    difficulty: 'Intermediate',
-    minMoves: 11,
-    description: 'Four vehicles block the exit in an interlocking dance.',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 1, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 'c1', name: 'Green Car', icon: '🚙', row: 0, col: 0, length: 2, orientation: 'V', color: '#22c55e' },
-      { id: 'c2', name: 'Yellow Taxi', icon: '🚕', row: 0, col: 3, length: 2, orientation: 'V', color: '#eab308' },
-      { id: 't1', name: 'Blue Truck', icon: '🚛', row: 1, col: 4, length: 3, orientation: 'V', color: '#2563eb' },
-      { id: 'c3', name: 'Orange Bug', icon: '🏎️', row: 2, col: 3, length: 2, orientation: 'V', color: '#f97316' },
-      { id: 't2', name: 'Green Tanker', icon: '🚚', row: 3, col: 0, length: 3, orientation: 'H', color: '#16a34a' },
-      { id: 'c4', name: 'Pink Sedan', icon: '🚗', row: 4, col: 3, length: 2, orientation: 'H', color: '#ec4899' },
-      { id: 't3', name: 'Purple Semi', icon: '🚛', row: 5, col: 1, length: 3, orientation: 'H', color: '#a855f7' },
-    ],
-  },
-  {
-    id: 12,
-    title: 'Level 12: Rush Hour Classic #1',
-    difficulty: 'Intermediate',
-    minMoves: 12,
-    description: 'From the original challenge deck — plan 3 steps ahead!',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 1, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 'c1', name: 'Lime Car', icon: '🚙', row: 0, col: 0, length: 2, orientation: 'H', color: '#84cc16' },
-      { id: 't1', name: 'Yellow Bus', icon: '🚌', row: 1, col: 0, length: 3, orientation: 'V', color: '#eab308' },
-      { id: 'c2', name: 'Orange Car', icon: '🏎️', row: 1, col: 3, length: 2, orientation: 'V', color: '#f97316' },
-      { id: 't2', name: 'Blue Truck', icon: '🚛', row: 1, col: 5, length: 3, orientation: 'V', color: '#2563eb' },
-      { id: 'c3', name: 'Cyan Bug', icon: '🚓', row: 3, col: 1, length: 2, orientation: 'H', color: '#06b6d4' },
-      { id: 'c4', name: 'Purple Sedan', icon: '🚗', row: 4, col: 4, length: 2, orientation: 'H', color: '#a855f7' },
-      { id: 'c5', name: 'Pink Cruiser', icon: '🛻', row: 4, col: 2, length: 2, orientation: 'V', color: '#ec4899' },
-    ],
-  },
-  {
-    id: 13,
-    title: 'Level 13: Three Long Trucks',
-    difficulty: 'Intermediate',
-    minMoves: 13,
-    description: 'Three 3-tile trucks make the parking lot very narrow.',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 0, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 't1', name: 'Yellow Semi', icon: '🚛', row: 0, col: 2, length: 3, orientation: 'V', color: '#eab308' },
-      { id: 't2', name: 'Purple Bus', icon: '🚌', row: 0, col: 5, length: 3, orientation: 'V', color: '#a855f7' },
-      { id: 't3', name: 'Green Tanker', icon: '🚚', row: 3, col: 2, length: 3, orientation: 'H', color: '#22c55e' },
-      { id: 'c1', name: 'Blue Sedan', icon: '🚙', row: 1, col: 3, length: 2, orientation: 'H', color: '#3b82f6' },
-      { id: 'c2', name: 'Orange Bug', icon: '🏎️', row: 4, col: 0, length: 2, orientation: 'V', color: '#f97316' },
-      { id: 'c3', name: 'Pink Cruiser', icon: '🚓', row: 4, col: 4, length: 2, orientation: 'V', color: '#ec4899' },
-    ],
-  },
-  {
-    id: 14,
-    title: 'Level 14: The Zig-Zag',
-    difficulty: 'Intermediate',
-    minMoves: 14,
-    description: 'Zig-zag vehicles across columns to let the red car squeeze through.',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 1, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 'c1', name: 'Yellow Taxi', icon: '🚕', row: 0, col: 1, length: 2, orientation: 'V', color: '#eab308' },
-      { id: 'c2', name: 'Cyan Bug', icon: '🏎️', row: 0, col: 4, length: 2, orientation: 'V', color: '#06b6d4' },
-      { id: 'c3', name: 'Blue Sedan', icon: '🚙', row: 1, col: 2, length: 2, orientation: 'V', color: '#3b82f6' },
-      { id: 't1', name: 'Purple Bus', icon: '🚌', row: 1, col: 5, length: 3, orientation: 'V', color: '#a855f7' },
-      { id: 't2', name: 'Green Truck', icon: '🚛', row: 3, col: 0, length: 3, orientation: 'H', color: '#22c55e' },
-      { id: 'c4', name: 'Pink Car', icon: '🚗', row: 4, col: 3, length: 2, orientation: 'V', color: '#ec4899' },
-      { id: 'c5', name: 'Orange Bug', icon: '🏎️', row: 5, col: 4, length: 2, orientation: 'H', color: '#f97316' },
-    ],
-  },
-
-  // --- ADVANCED (15 - 20+ moves, master puzzler!) ---
-  {
-    id: 15,
-    title: 'Level 15: Grand Central Lockup',
-    difficulty: 'Advanced',
-    minMoves: 16,
-    description: 'An intricate puzzle where vehicles must move in an exact sequence.',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 1, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 'c1', name: 'Lime Sedan', icon: '🚙', row: 0, col: 0, length: 2, orientation: 'H', color: '#84cc16' },
-      { id: 'c2', name: 'Yellow Taxi', icon: '🚕', row: 0, col: 3, length: 2, orientation: 'V', color: '#eab308' },
-      { id: 't1', name: 'Blue Truck', icon: '🚛', row: 1, col: 4, length: 3, orientation: 'V', color: '#2563eb' },
-      { id: 't2', name: 'Purple Semi', icon: '🚛', row: 1, col: 5, length: 3, orientation: 'V', color: '#a855f7' },
-      { id: 'c3', name: 'Green Bug', icon: '🏎️', row: 2, col: 3, length: 2, orientation: 'V', color: '#22c55e' },
-      { id: 't3', name: 'Orange Tanker', icon: '🚚', row: 3, col: 0, length: 3, orientation: 'H', color: '#ea580c' },
-      { id: 'c4', name: 'Cyan Car', icon: '🚓', row: 4, col: 2, length: 2, orientation: 'V', color: '#06b6d4' },
-      { id: 'c5', name: 'Pink Cruiser', icon: '🛻', row: 4, col: 3, length: 2, orientation: 'H', color: '#ec4899' },
-      { id: 'c6', name: 'Gray Sedan', icon: '🚗', row: 5, col: 0, length: 2, orientation: 'H', color: '#64748b' },
-    ],
-  },
-  {
-    id: 16,
-    title: 'Level 16: Traffic Mastermind',
-    difficulty: 'Advanced',
-    minMoves: 16,
-    description: 'Master level challenge — requires multiple shifts forward and backward.',
-    vehicles: [
-      { id: 'red', name: 'Red Racer', icon: '🚗', row: 2, col: 0, length: 2, orientation: 'H', color: '#ef4444', isTarget: true },
-      { id: 'c1', name: 'Green Sedan', icon: '🚙', row: 0, col: 0, length: 2, orientation: 'H', color: '#22c55e' },
-      { id: 'c2', name: 'Orange Bug', icon: '🏎️', row: 1, col: 0, length: 2, orientation: 'V', color: '#f97316' },
-      { id: 'c3', name: 'Blue Sedan', icon: '🚙', row: 1, col: 3, length: 2, orientation: 'V', color: '#3b82f6' },
-      { id: 'c4', name: 'Yellow Taxi', icon: '🚕', row: 0, col: 4, length: 2, orientation: 'V', color: '#eab308' },
-      { id: 'c5', name: 'Purple Car', icon: '🚗', row: 3, col: 2, length: 2, orientation: 'H', color: '#a855f7' },
-      { id: 'c6', name: 'Pink Cruiser', icon: '🛻', row: 4, col: 4, length: 2, orientation: 'H', color: '#ec4899' },
-      { id: 't1', name: 'Cyan Bus', icon: '🚌', row: 0, col: 5, length: 3, orientation: 'V', color: '#06b6d4' },
-      { id: 't2', name: 'Dark Blue Semi', icon: '🚛', row: 5, col: 0, length: 3, orientation: 'H', color: '#1e3a8a' },
-    ],
-  },
-];
+export { RUSH_HOUR_LEVELS } from './rushHourLevels';

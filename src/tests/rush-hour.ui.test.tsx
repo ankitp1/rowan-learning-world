@@ -235,7 +235,7 @@ describe('Rush Hour UI & Interaction', () => {
     expect(screen.getByText(/Beginner Cards/i)).toBeTruthy();
 
     // Select Level 2
-    const lvl2Btn = screen.getByRole('button', { name: /#2/i });
+    const lvl2Btn = screen.getByRole('button', { name: /Card #2,/i });
     fireEvent.click(lvl2Btn);
 
     expect(screen.getAllByText(/Level 2: Cross Traffic/i).length).toBeGreaterThan(0);
@@ -271,5 +271,26 @@ describe('Rush Hour UI & Interaction', () => {
     // Press Enter to park & release navLock
     fireEvent.keyDown(window, { key: 'Enter' });
     expect(document.body.dataset.navLock).toBeUndefined();
+  });
+
+  it('allows switching difficulty tiers via quick difficulty options bar', () => {
+    render(
+      <RushHour
+        profile={mockProfile}
+        theme={mockTheme}
+        onExit={() => {}}
+        onComplete={() => {}}
+      />
+    );
+
+    expect(screen.getByText(/📋 Cards \(1\/40\)/i)).toBeTruthy();
+
+    // Jump to Beginner tier (Card #11)
+    fireEvent.click(screen.getByRole('button', { name: 'Difficulty Beginner' }));
+    expect(screen.getAllByText(/Level 11: Main Street Gridlock/i).length).toBeGreaterThan(0);
+
+    // Jump to Advanced tier (Card #31)
+    fireEvent.click(screen.getByRole('button', { name: 'Difficulty Advanced' }));
+    expect(screen.getAllByText(/Level 31: Grand Central Lockup/i).length).toBeGreaterThan(0);
   });
 });

@@ -61,11 +61,34 @@ describe('Rush Hour Logic & Solver', () => {
     expect(solution?.[1].vehicleId).toBe('red');
   });
 
-  it('BFS solver solves all curated challenge levels', () => {
+  it('BFS solver solves all 40 curated challenge levels with zero overlaps and exact minMoves', () => {
+    expect(RUSH_HOUR_LEVELS).toHaveLength(40);
+    const counts = { Junior: 0, Beginner: 0, Intermediate: 0, Advanced: 0 };
+
     for (const lvl of RUSH_HOUR_LEVELS) {
+      counts[lvl.difficulty]++;
+
+      // Verify zero overlaps & in-bounds placement
+      const occupied = new Set<string>();
+      for (const v of lvl.vehicles) {
+        for (let i = 0; i < v.length; i++) {
+          const r = v.orientation === 'H' ? v.row : v.row + i;
+          const c = v.orientation === 'H' ? v.col + i : v.col;
+          expect(r).toBeGreaterThanOrEqual(0);
+          expect(r).toBeLessThan(6);
+          expect(c).toBeGreaterThanOrEqual(0);
+          expect(c).toBeLessThan(6);
+          const key = `${r},${c}`;
+          expect(occupied.has(key), `Level ${lvl.id} has overlap at ${key}`).toBe(false);
+          occupied.add(key);
+        }
+      }
+
       const solution = solveRushHour(lvl.vehicles);
       expect(solution, `Level ${lvl.id} should be solvable`).not.toBeNull();
-      expect(solution!.length).toBeGreaterThan(0);
+      expect(solution!.length, `Level ${lvl.id} minMoves mismatch`).toBe(lvl.minMoves);
     }
+
+    expect(counts).toEqual({ Junior: 10, Beginner: 10, Intermediate: 10, Advanced: 10 });
   });
 });

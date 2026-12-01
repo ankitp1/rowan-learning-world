@@ -12,9 +12,11 @@ import {
   getSlideRange,
   isLevelSolved,
   isValidMove,
+  RUSH_HOUR_DIFFICULTIES,
   RUSH_HOUR_LEVELS,
   solveRushHour,
   type MoveStep,
+  type RushHourDifficulty,
   type Vehicle,
 } from './rushHourLogic';
 import { RushHourVehicleArt } from './RushHourVehicleArt';
@@ -48,6 +50,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
   const [whyExplanation, setWhyExplanation] = useState<string | null>(null);
   const [commentary, setCommentary] = useState<string>('');
   const [showLevelModal, setShowLevelModal] = useState(false);
+  const [modalTierFilter, setModalTierFilter] = useState<'All' | RushHourDifficulty>('All');
   const [completedLevels, setCompletedLevels] = useState<Set<number>>(() => new Set());
   const [exitingCar, setExitingCar] = useState(false);
   const [evaluation, setEvaluation] = useState<SolveEvaluation | null>(null);
@@ -82,6 +85,21 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
       void speak(msg);
     },
     []
+  );
+
+  // Jump directly to the first uncompleted card (or first card) in a chosen difficulty tier
+  const handleSelectDifficulty = useCallback(
+    (tier: RushHourDifficulty) => {
+      const tierIndices = RUSH_HOUR_LEVELS.map((lvl, idx) => ({ lvl, idx })).filter(
+        ({ lvl }) => lvl.difficulty === tier
+      );
+      if (tierIndices.length === 0) return;
+      const nextUnfinished = tierIndices.find(({ lvl }) => !completedLevels.has(lvl.id));
+      const target = nextUnfinished ? nextUnfinished.idx : tierIndices[0].idx;
+      sfx.tap();
+      loadLevel(target);
+    },
+    [completedLevels, loadLevel]
   );
 
   // Initialize on mount
@@ -521,7 +539,10 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
           <button
             className="chip-btn"
             style={{ padding: '6px 14px', fontSize: '13px' }}
-            onClick={() => setShowLevelModal(true)}
+            onClick={() => {
+              setModalTierFilter('All');
+              setShowLevelModal(true);
+            }}
           >
             📋 Cards ({levelIndex + 1}/{RUSH_HOUR_LEVELS.length})
           </button>
@@ -540,6 +561,45 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
           </span>
         </div>
       </header>
+
+      {/* Quick Difficulty Selector Strip */}
+      <div
+        className="row justify-center align-center gap-8"
+        style={{ flexWrap: 'wrap', marginBottom: '10px', width: '100%', maxWidth: '760px' }}
+        role="group"
+        aria-label="Difficulty levels"
+      >
+        {RUSH_HOUR_DIFFICULTIES.map((tier) => {
+          const tierLevels = RUSH_HOUR_LEVELS.filter((lvl) => lvl.difficulty === tier.key);
+          const doneCount = tierLevels.filter((lvl) => completedLevels.has(lvl.id)).length;
+          const isActive = currentLevel.difficulty === tier.key;
+          return (
+            <button
+              key={tier.key}
+              className="chip-btn"
+              onClick={() => handleSelectDifficulty(tier.key)}
+              aria-pressed={isActive}
+              aria-label={`Difficulty ${tier.label}`}
+              style={{
+                padding: '5px 14px',
+                fontSize: '13px',
+                fontWeight: 800,
+                borderRadius: '20px',
+                background: isActive ? tier.color : 'rgba(15, 23, 42, 0.55)',
+                color: isActive ? '#0f172a' : '#f8fafc',
+                border: isActive ? '2px solid #ffffff' : `2px solid ${tier.color}66`,
+                boxShadow: isActive ? `0 4px 12px ${tier.color}66` : 'none',
+                minHeight: '34px',
+              }}
+            >
+              {tier.badge} {tier.label}{' '}
+              <span style={{ opacity: isActive ? 0.85 : 0.75, fontSize: '11px' }}>
+                ({doneCount}/{tierLevels.length})
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
       {/* Companion Dialogue & Instructions */}
       <div
@@ -1225,9 +1285,9 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="row justify-between align-center" style={{ width: '100%', marginBottom: '16px' }}>
+            <div className="row justify-between align-center" style={{ width: '100%', marginBottom: '12px' }}>
               <h2 style={{ margin: 0, fontSize: '22px', color: '#facc15' }}>
-                📋 Choose a Challenge Card
+                📋 Choose a Challenge Card ({RUSH_HOUR_LEVELS.length} Cards)
               </h2>
               <button
                 className="btn mini"
@@ -1238,34 +1298,75 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
-              {(['Junior', 'Beginner', 'Intermediate', 'Advanced'] as const).map((tier) => {
-                const tierLevels = RUSH_HOUR_LEVELS.filter((lvl) => lvl.difficulty === tier);
+            {/* Difficulty Filter Tabs inside Card Deck Modal */}
+            <div
+              className="row justify-center gap-6"
+              style={{ flexWrap: 'wrap', width: '100%', marginBottom: '14px' }}
+            >
+              <button
+                className="chip-btn"
+                onClick={() => setModalTierFilter('All')}
+                style={{
+                  padding: '5px 12px',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  borderRadius: '16px',
+                  minHeight: '32px',
+                  background: modalTierFilter === 'All' ? '#facc15' : '#334155',
+                  color: modalTierFilter === 'All' ? '#0f172a' : '#e2e8f0',
+                  border: modalTierFilter === 'All' ? '2px solid #fff' : '1px solid rgba(255,255,255,0.2)',
+                }}
+              >
+                All ({RUSH_HOUR_LEVELS.length})
+              </button>
+              {RUSH_HOUR_DIFFICULTIES.map((tier) => {
+                const active = modalTierFilter === tier.key;
+                const count = RUSH_HOUR_LEVELS.filter((l) => l.difficulty === tier.key).length;
+                return (
+                  <button
+                    key={tier.key}
+                    className="chip-btn"
+                    onClick={() => setModalTierFilter(tier.key)}
+                    style={{
+                      padding: '5px 12px',
+                      fontSize: '12px',
+                      fontWeight: 800,
+                      borderRadius: '16px',
+                      minHeight: '32px',
+                      background: active ? tier.color : '#334155',
+                      color: active ? '#0f172a' : '#e2e8f0',
+                      border: active ? '2px solid #fff' : `1px solid ${tier.color}66`,
+                    }}
+                  >
+                    {tier.badge} {tier.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+              {RUSH_HOUR_DIFFICULTIES.filter(
+                (t) => modalTierFilter === 'All' || modalTierFilter === t.key
+              ).map((tier) => {
+                const tierLevels = RUSH_HOUR_LEVELS.filter((lvl) => lvl.difficulty === tier.key);
                 if (tierLevels.length === 0) return null;
 
                 return (
-                  <div key={tier} style={{ textAlign: 'left' }}>
+                  <div key={tier.key} style={{ textAlign: 'left' }}>
                     <div
                       style={{
                         fontSize: '14px',
                         fontWeight: 800,
-                        color:
-                          tier === 'Junior'
-                            ? '#4ade80'
-                            : tier === 'Beginner'
-                            ? '#38bdf8'
-                            : tier === 'Intermediate'
-                            ? '#fbbf24'
-                            : '#f87171',
-                        marginBottom: '6px',
+                        color: tier.color,
+                        marginBottom: '8px',
                         textTransform: 'uppercase',
-                        letterSpacing: '1px',
+                        letterSpacing: '0.8px',
                       }}
                     >
-                      {tier} Cards ({tier === 'Junior' ? 'Ages 4–6' : tier === 'Beginner' ? 'Ages 6–8' : 'Family'})
+                      {tier.badge} {tier.label} Cards ({tier.range})
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '8px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(98px, 1fr))', gap: '8px' }}>
                       {tierLevels.map((lvl) => {
                         const isDone = completedLevels.has(lvl.id);
                         const isCurrent = currentLevel.id === lvl.id;
@@ -1273,13 +1374,14 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
                           <button
                             key={lvl.id}
                             className="btn"
+                            aria-label={`Card #${lvl.id}, ${lvl.minMoves} moves`}
                             onClick={() => {
                               const idx = RUSH_HOUR_LEVELS.findIndex((item) => item.id === lvl.id);
                               loadLevel(idx);
                               setShowLevelModal(false);
                             }}
                             style={{
-                              padding: '8px 10px',
+                              padding: '8px 8px',
                               borderRadius: '16px',
                               fontSize: '13px',
                               display: 'flex',

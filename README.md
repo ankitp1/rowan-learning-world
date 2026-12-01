@@ -91,13 +91,14 @@ A dedicated `🏡 Real-World Mission` card on the Hub map prompts the child to e
   * **Passport Book**: Track and inspect collected national visas and stamps.
 * **Brain Island (Island 4: Logic, Spatial Reasoning & Strategy)**:
   * **Rush Hour (Traffic Jam)**: Slide cars and delivery trucks along their lanes to clear an exit path for the red escape car on a 6×6 grid.
-    * **16 Curated Cards**: Spanning 4 progressive tiers: Junior (ages 4–6, 2–4 moves), Beginner (5–8 moves), Intermediate (10–14 moves), and Advanced (15–20 moves).
+    * **40 Verified Challenge Cards & Difficulty Picker**: 10 BFS-verified cards in each of 4 progressive tiers — Junior (ages 4–6, 2–4 moves), Beginner (5–8 moves), Intermediate (9–14 moves), and Advanced (15–20 moves) — with 1-tap difficulty switching and filter tabs.
+    * **Custom Top-Down SVG Vehicles**: Sports escape car with twin racing stripes, yellow taxis, police cruisers with lightbars, articulated semi trucks, school buses, tankers, pickups, and sedans.
     * **Intelligent Adaptive Difficulty**: Automatically analyzes player struggle metrics (moves vs. optimal BFS minimum, resets, and hint reliance). If the child struggles, the game gently keeps them in the same difficulty tier with peer reinforcement cards (`Practice Similar Card ▶`) to solidify spatial intuition; on clean mastery, it celebrates and promotes them to the next tier (`Next Challenge ▶`).
     * **BFS Optimal Solver & "Why?" Explanations**: Includes a 1-tap **`💡 Hint`** button, **`▶ Step`** execution, and a dedicated **`❓ Why?`** button that explains in kid-friendly terms *why* moving a car helps (e.g., *"Sliding Yellow Taxi up clears Row 2 so the Red Racer has an open exit path!"*).
-    * **Dual Control Schemes**: Fluid touch and drag for iPad and tablets (with iOS 9 legacy touch support) alongside full spatial D-pad remote controls with gold focus rings for Android TV.
-  * **Battleship (Naval Explorer)**: Seek and sink the companion armada with coordinate targeting (A1–E5). Features 5×5 (Quick), 6×6 (Explorer), and 7×7 (Grand Fleet) ocean radar grids, instant 1-tap fleet shuffle, strategic hunt AI, live sonar ping reconnaissance (revealing a 3×3 sector scan clue), and dual touch/TV remote targeting.
+    * **Chromecast "Grab & Drive" + iPad Touch**: Dedicated TV remote Grab & Drive mode with glowing open-lane tracks, blocking-car wiggle feedback, and Hint auto-focus, alongside fluid touch/drag for iPad (including iOS 9.3.5).
+  * **Battleship (Naval Explorer)**: Seek and sink the companion armada with coordinate targeting (A1–E5). Features 5×5 (Quick), 6×6 (Explorer), and 7×7 (Grand Fleet) ocean radar grids, enlarged color-coded connected ship hulls, instant 1-tap fleet shuffle, strategic hunt AI, live sonar ping reconnaissance, and dual touch/TV remote targeting.
   * **Code Breaker**: Mastermind color and pattern logic.
-  * **Tower Puzzle**: Tower of Hanoi with move-validation.
+  * **Tower Puzzle**: Tower of Hanoi (3–7 disks) with 1-tap disk selector, numbered disks, Mini-Goal milestone progress, unlimited per-move guided hints with "Why?" explanations, **`▶ Do 1 Step`** buddy assist, stuck detector, and full **`↩ Undo`**.
   * **Memory Match**: Card matching across pictures, letters, and numbers.
   * **Echo Sequence**: Auditory and visual sequence imitation.
   * **What's Missing?**: Working visual memory challenge.
