@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { awardStars } from '../core/engine';
+import { useBackHandler } from '../core/nav';
 import { sfx, speak, stopSpeaking } from '../core/speech';
 import type { MiniAppProps } from '../core/types';
 import { Confetti, HelperAvatar } from '../ui/Art';
@@ -7,6 +8,7 @@ import {
   BOARD_SIZE,
   EXIT_ROW,
   explainMoveStep,
+  findBlockingVehicle,
   getSlideRange,
   isLevelSolved,
   isValidMove,
@@ -35,6 +37,8 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
   );
   const [history, setHistory] = useState<Vehicle[][]>([]);
   const [selectedId, setSelectedId] = useState<string | null>('red');
+  const [grabbedId, setGrabbedId] = useState<string | null>(null);
+  const [blockingId, setBlockingId] = useState<string | null>(null);
   const [moveCount, setMoveCount] = useState(0);
   const [resetsThisLevel, setResetsThisLevel] = useState(0);
   const [hintsUsedThisLevel, setHintsUsedThisLevel] = useState(0);
@@ -47,6 +51,9 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
   const [exitingCar, setExitingCar] = useState(false);
   const [evaluation, setEvaluation] = useState<SolveEvaluation | null>(null);
 
+  const carRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const blockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const companionName = theme.helper.name || 'Sheriff Woody';
   const playerName = profile.name || 'Rowan';
 
@@ -58,6 +65,8 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
       setVehicles(lvl.vehicles.map((v) => ({ ...v })));
       setHistory([]);
       setSelectedId('red');
+      setGrabbedId(null);
+      setBlockingId(null);
       setMoveCount(0);
       setResetsThisLevel(0);
       setHintsUsedThisLevel(0);
@@ -77,26 +86,98 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
   // Initialize on mount
   useEffect(() => {
     stopSpeaking();
-    const lvl = currentLevel;
     const msg = `Welcome to Rush Hour, ${playerName}! Slide the cars to let the red car zoom out the exit!`;
     setCommentary(msg);
     void speak(msg);
     return () => {
       stopSpeaking();
+      delete document.body.dataset.navLock;
+      if (blockTimerRef.current) clearTimeout(blockTimerRef.current);
     };
   }, [playerName]);
 
-  // Selected vehicle object
+  // Selected & Grabbed vehicle objects
   const selectedVehicle = useMemo(
     () => vehicles.find((v) => v.id === selectedId) || null,
     [vehicles, selectedId]
   );
 
-  // Current slide range for the selected vehicle
+  const grabbedVehicle = useMemo(
+    () => (grabbedId ? vehicles.find((v) => v.id === grabbedId) || null : null),
+    [vehicles, grabbedId]
+  );
+
+  // Lock global TV spatial navigation while actively driving a grabbed car
+  useEffect(() => {
+    if (grabbedId && !won && !showLevelModal) {
+      document.body.dataset.navLock = '1';
+    } else {
+      delete document.body.dataset.navLock;
+    }
+    return () => {
+      delete document.body.dataset.navLock;
+    };
+  }, [grabbedId, won, showLevelModal]);
+
+  const releaseCar = useCallback(() => {
+    if (!grabbedId) return;
+    const prevId = grabbedId;
+    setGrabbedId(null);
+    setBlockingId(null);
+    sfx.soft();
+    requestAnimationFrame(() => {
+      carRefs.current[prevId]?.focus();
+    });
+  }, [grabbedId]);
+
+  const grabCar = useCallback((v: Vehicle) => {
+    setSelectedId(v.id);
+    setGrabbedId(v.id);
+    setBlockingId(null);
+    sfx.tap();
+  }, []);
+
+  // Hardware Back button: drop grabbed car first, or close cards modal, before exiting game
+  useBackHandler(
+    useCallback(() => {
+      if (grabbedId) {
+        releaseCar();
+        return true;
+      }
+      return false;
+    }, [grabbedId, releaseCar]),
+    grabbedId !== null
+  );
+
+  useBackHandler(
+    useCallback(() => {
+      if (showLevelModal) {
+        setShowLevelModal(false);
+        return true;
+      }
+      return false;
+    }, [showLevelModal]),
+    showLevelModal
+  );
+
+  // Current slide range for the active (grabbed or selected) vehicle
+  const activeVehicle = grabbedVehicle || selectedVehicle;
   const slideRange = useMemo(() => {
-    if (!selectedVehicle) return null;
-    return getSlideRange(selectedVehicle, vehicles);
-  }, [selectedVehicle, vehicles]);
+    if (!activeVehicle) return null;
+    return getSlideRange(activeVehicle, vehicles);
+  }, [activeVehicle, vehicles]);
+
+  // Trigger brief visual wiggle on the blocking vehicle
+  const triggerBlockerWiggle = useCallback((blocker: Vehicle | null) => {
+    sfx.soft();
+    if (!blocker) return;
+    setBlockingId(blocker.id);
+    setCommentary(`🚧 ${blocker.name} is blocking the lane! Press OK to park and move ${blocker.name} first!`);
+    if (blockTimerRef.current) clearTimeout(blockTimerRef.current);
+    blockTimerRef.current = setTimeout(() => {
+      setBlockingId(null);
+    }, 650);
+  }, []);
 
   // Handle vehicle movement
   const handleMove = useCallback(
@@ -109,11 +190,14 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
       if (newPos === currentPos) return;
 
       if (!isValidMove(v, newPos, vehicles)) {
-        sfx.soft();
+        const dir: -1 | 1 = newPos > currentPos ? 1 : -1;
+        const blocker = findBlockingVehicle(v, dir, vehicles);
+        triggerBlockerWiggle(blocker);
         return;
       }
 
       sfx.tap();
+      setBlockingId(null);
       setHistory((prev) => [...prev, vehicles.map((item) => ({ ...item }))]);
 
       const updated = vehicles.map((item) => {
@@ -133,6 +217,8 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
 
       // Check win condition
       if (isLevelSolved(updated)) {
+        setGrabbedId(null);
+        setBlockingId(null);
         setExitingCar(true);
         sfx.chest();
         setWon(true);
@@ -220,6 +306,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
       completedLevels,
       profile.id,
       playerName,
+      triggerBlockerWiggle,
     ]
   );
 
@@ -232,6 +319,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
     setVehicles(previous);
     setMoveCount((c) => Math.max(0, c - 1));
     setHintStep(null);
+    setBlockingId(null);
   };
 
   // Reset current level
@@ -241,6 +329,8 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
     setVehicles(currentLevel.vehicles.map((v) => ({ ...v })));
     setHistory([]);
     setSelectedId('red');
+    setGrabbedId(null);
+    setBlockingId(null);
     setMoveCount(0);
     setWon(false);
     setHintStep(null);
@@ -249,7 +339,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
     void speak('Board reset. Ready to try again!');
   };
 
-  // Ask for Hint
+  // Ask for Hint (+ TV Polish #3: auto-focus the hinted car so Rowan can immediately press OK & slide)
   const handleAskHint = () => {
     if (won) return;
     sfx.star();
@@ -268,7 +358,13 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
     const why = explainMoveStep(nextStep, solution, vehicles);
     setHintStep(nextStep);
     setWhyExplanation(why);
+    setGrabbedId(null);
     setSelectedId(nextStep.vehicleId);
+
+    // Move TV/keyboard focus directly onto the hinted car
+    requestAnimationFrame(() => {
+      carRefs.current[nextStep.vehicleId]?.focus();
+    });
 
     const stepVehicle = vehicles.find((v) => v.id === nextStep.vehicleId);
     const vName = stepVehicle ? stepVehicle.name : 'car';
@@ -305,57 +401,62 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
     handleMove(v.id, currentPos + delta);
   };
 
-  // Keyboard navigation for TV remote / D-Pad
+  // Chromecast / TV Remote "Grab & Drive" controller (ONLY active while a car is grabbed!)
+  // In Browse Mode, global spatial nav (src/core/nav.ts) handles smooth D-pad navigation
+  // across all cars and toolbar buttons without any conflict.
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (won || showLevelModal) return;
+    if (!grabbedVehicle || won || showLevelModal) return;
 
-      if (!selectedVehicle) {
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-          setSelectedId(vehicles[0]?.id || 'red');
-        }
+    const handleDriveKeyDown = (e: KeyboardEvent) => {
+      // Press OK / Enter / Space / Select to park & release the car
+      if (
+        e.key === 'Enter' ||
+        e.key === ' ' ||
+        e.key === 'Select' ||
+        e.key === 'Accept' ||
+        e.keyCode === 23
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        releaseCar();
         return;
       }
 
-      if (selectedVehicle.orientation === 'H') {
+      if (grabbedVehicle.orientation === 'H') {
         if (e.key === 'ArrowLeft') {
           e.preventDefault();
-          handleMove(selectedVehicle.id, selectedVehicle.col - 1);
+          e.stopPropagation();
+          handleMove(grabbedVehicle.id, grabbedVehicle.col - 1);
         } else if (e.key === 'ArrowRight') {
           e.preventDefault();
-          handleMove(selectedVehicle.id, selectedVehicle.col + 1);
+          e.stopPropagation();
+          handleMove(grabbedVehicle.id, grabbedVehicle.col + 1);
         } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-          // Switch to nearest vertical vehicle
-          const other = vehicles.find(
-            (v) =>
-              v.id !== selectedVehicle.id &&
-              (e.key === 'ArrowUp' ? v.row < selectedVehicle.row : v.row > selectedVehicle.row)
-          );
-          if (other) setSelectedId(other.id);
+          // Absorb perpendicular nudges while driving so focus never jumps accidentally
+          e.preventDefault();
+          e.stopPropagation();
+          sfx.soft();
         }
       } else {
-        // Vertical vehicle
         if (e.key === 'ArrowUp') {
           e.preventDefault();
-          handleMove(selectedVehicle.id, selectedVehicle.row - 1);
+          e.stopPropagation();
+          handleMove(grabbedVehicle.id, grabbedVehicle.row - 1);
         } else if (e.key === 'ArrowDown') {
           e.preventDefault();
-          handleMove(selectedVehicle.id, selectedVehicle.row + 1);
+          e.stopPropagation();
+          handleMove(grabbedVehicle.id, grabbedVehicle.row + 1);
         } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-          // Switch to nearest horizontal vehicle
-          const other = vehicles.find(
-            (v) =>
-              v.id !== selectedVehicle.id &&
-              (e.key === 'ArrowLeft' ? v.col < selectedVehicle.col : v.col > selectedVehicle.col)
-          );
-          if (other) setSelectedId(other.id);
+          e.preventDefault();
+          e.stopPropagation();
+          sfx.soft();
         }
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedVehicle, vehicles, won, showLevelModal, handleMove]);
+    window.addEventListener('keydown', handleDriveKeyDown, true);
+    return () => window.removeEventListener('keydown', handleDriveKeyDown, true);
+  }, [grabbedVehicle, won, showLevelModal, handleMove, releaseCar]);
 
   // Touch and Drag implementation (Supports iPad iOS 9 TouchEvents & Modern PointerEvents)
   const touchStartRef = useRef<{ id: string; clientX: number; clientY: number; startPos: number } | null>(
@@ -574,19 +675,34 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
             touchAction: 'none',
           }}
         >
-          {/* Subtle Grid Slot Markings (iOS 9 friendly absolute cells) */}
+          {/* Subtle Grid Slot Markings + Glowing Open-Lane Track (iOS 9 friendly absolute cells) */}
           {Array.from({ length: BOARD_SIZE * BOARD_SIZE }).map((_, idx) => {
             const r = Math.floor(idx / BOARD_SIZE);
             const c = idx % BOARD_SIZE;
+
+            // TV Polish #1: Highlight valid open lane squares for the grabbed (or selected) vehicle
+            let laneChevron: string | null = null;
+            if (activeVehicle && slideRange && !won) {
+              if (activeVehicle.orientation === 'H' && r === activeVehicle.row) {
+                if (c >= slideRange.min && c < activeVehicle.col) laneChevron = '◂';
+                else if (c >= activeVehicle.col + activeVehicle.length && c < slideRange.max + activeVehicle.length) laneChevron = '▸';
+              } else if (activeVehicle.orientation === 'V' && c === activeVehicle.col) {
+                if (r >= slideRange.min && r < activeVehicle.row) laneChevron = '▴';
+                else if (r >= activeVehicle.row + activeVehicle.length && r < slideRange.max + activeVehicle.length) laneChevron = '▾';
+              }
+            }
+            const isGrabbedTrack = Boolean(laneChevron && grabbedVehicle);
+
             return (
               <div
                 key={idx}
+                className={isGrabbedTrack ? 'rush-lane-open' : undefined}
                 onClick={() => {
-                  if (!selectedVehicle || won) return;
-                  if (selectedVehicle.orientation === 'H' && r === selectedVehicle.row) {
-                    handleMove(selectedVehicle.id, c > selectedVehicle.col ? c - selectedVehicle.length + 1 : c);
-                  } else if (selectedVehicle.orientation === 'V' && c === selectedVehicle.col) {
-                    handleMove(selectedVehicle.id, r > selectedVehicle.row ? r - selectedVehicle.length + 1 : r);
+                  if (!activeVehicle || won) return;
+                  if (activeVehicle.orientation === 'H' && r === activeVehicle.row) {
+                    handleMove(activeVehicle.id, c > activeVehicle.col ? c - activeVehicle.length + 1 : c);
+                  } else if (activeVehicle.orientation === 'V' && c === activeVehicle.col) {
+                    handleMove(activeVehicle.id, r > activeVehicle.row ? r - activeVehicle.length + 1 : r);
                   }
                 }}
                 style={{
@@ -595,10 +711,30 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
                   left: `${(c / BOARD_SIZE) * 100}%`,
                   width: `${(1 / BOARD_SIZE) * 100}%`,
                   height: `${(1 / BOARD_SIZE) * 100}%`,
-                  border: '1px dashed rgba(255, 255, 255, 0.1)',
+                  border: isGrabbedTrack
+                    ? '2px solid rgba(250, 204, 21, 0.85)'
+                    : laneChevron
+                    ? '1px dashed rgba(125, 211, 252, 0.5)'
+                    : '1px dashed rgba(255, 255, 255, 0.1)',
+                  background: isGrabbedTrack
+                    ? 'rgba(250, 204, 21, 0.22)'
+                    : laneChevron
+                    ? 'rgba(56, 189, 248, 0.1)'
+                    : 'transparent',
+                  borderRadius: isGrabbedTrack ? '12px' : '0',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: isGrabbedTrack ? '#fde047' : 'rgba(186, 230, 253, 0.55)',
+                  fontSize: isGrabbedTrack ? '26px' : '18px',
+                  fontWeight: 900,
+                  cursor: laneChevron ? 'pointer' : 'default',
                   boxSizing: 'border-box',
+                  transition: 'background 0.15s ease, border-color 0.15s ease',
                 }}
-              />
+              >
+                {laneChevron || ''}
+              </div>
             );
           })}
 
@@ -635,29 +771,58 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
           {vehicles.map((v) => {
             const isH = v.orientation === 'H';
             const isSel = selectedId === v.id;
+            const isGrabbed = grabbedId === v.id;
+            const isBlocker = blockingId === v.id;
             const isHint = hintStep?.vehicleId === v.id;
             const wPercent = isH ? (v.length / BOARD_SIZE) * 100 : (1 / BOARD_SIZE) * 100;
             const hPercent = isH ? (1 / BOARD_SIZE) * 100 : (v.length / BOARD_SIZE) * 100;
             const leftPercent = isH && v.isTarget && exitingCar ? 105 : (v.col / BOARD_SIZE) * 100;
             const topPercent = (v.row / BOARD_SIZE) * 100;
+            const canSlideMinus = isGrabbed && slideRange ? (isH ? v.col > slideRange.min : v.row > slideRange.min) : false;
+            const canSlidePlus = isGrabbed && slideRange ? (isH ? v.col < slideRange.max : v.row < slideRange.max) : false;
 
             return (
               <div
                 key={v.id}
+                ref={(el) => {
+                  carRefs.current[v.id] = el;
+                }}
                 role="button"
                 tabIndex={0}
-                aria-label={`${v.name}, ${v.orientation === 'H' ? 'horizontal' : 'vertical'}`}
-                className={`rush-car ${isSel ? 'selected' : ''} ${isHint ? 'hinted' : ''}`}
-                onClick={() => {
+                aria-pressed={isGrabbed}
+                aria-label={`${v.name}, ${v.orientation === 'H' ? 'horizontal' : 'vertical'}${isGrabbed ? ', driving' : ''}`}
+                className={`rush-car ${isSel ? 'selected' : ''} ${isGrabbed ? 'grabbed' : ''} ${isHint ? 'hinted' : ''} ${isBlocker ? 'rush-blocking-wiggle' : ''}`}
+                onFocus={() => {
+                  if (!grabbedId) setSelectedId(v.id);
+                }}
+                onClick={(e) => {
+                  // On Chromecast remote (Select/keyCode 23 triggers click with detail===0) or in TV mode,
+                  // pressing OK toggles Grab & Drive Mode!
+                  const isRemoteOrTV =
+                    e.detail === 0 ||
+                    (typeof document !== 'undefined' && document.documentElement.classList.contains('tv-mode'));
+                  if (isRemoteOrTV && !won) {
+                    if (grabbedId === v.id) {
+                      releaseCar();
+                    } else {
+                      grabCar(v);
+                    }
+                    return;
+                  }
                   setSelectedId(v.id);
                   sfx.soft();
                   if (v.isTarget) sfx.tap();
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
+                  if (won) return;
+                  if (e.key === 'Enter' || e.key === ' ' || e.key === 'Select' || e.key === 'Accept' || e.keyCode === 23) {
                     e.preventDefault();
-                    setSelectedId(v.id);
-                    sfx.tap();
+                    e.stopPropagation();
+                    if (grabbedId === v.id) {
+                      releaseCar();
+                    } else {
+                      grabCar(v);
+                    }
                   }
                 }}
                 // Pointer / Mouse drag
@@ -688,9 +853,10 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
                   height: `${hPercent}%`,
                   padding: '3px',
                   boxSizing: 'border-box',
-                  transition: exitingCar && v.isTarget ? 'left 0.8s ease-in' : 'left 0.16s ease, top 0.16s ease',
-                  zIndex: isSel ? 10 : 2,
-                  cursor: 'grab',
+                  transition: exitingCar && v.isTarget ? 'left 0.8s ease-in' : 'left 0.16s ease, top 0.16s ease, transform 0.16s ease',
+                  transform: isGrabbed ? 'scale(1.06)' : undefined,
+                  zIndex: isGrabbed ? 25 : isBlocker ? 20 : isSel ? 10 : 2,
+                  cursor: isGrabbed ? 'grabbing' : 'grab',
                 }}
               >
                 {/* Visual Car Body */}
@@ -699,31 +865,53 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
                     width: '100%',
                     height: '100%',
                     background: v.color,
-                    borderRadius: isH ? '16px' : '16px',
-                    border: isSel
+                    borderRadius: '16px',
+                    border: isBlocker
+                      ? '4px solid #ef4444'
+                      : isGrabbed
+                      ? '4px solid #fde047'
+                      : isSel
                       ? '4px solid #facc15'
                       : isHint
                       ? '4px solid #22c55e'
                       : '2px solid rgba(255, 255, 255, 0.7)',
-                    boxShadow: isSel
+                    boxShadow: isBlocker
+                      ? '0 0 22px #ef4444, inset 0 2px 4px rgba(255,255,255,0.6)'
+                      : isGrabbed
+                      ? '0 0 0 4px rgba(250, 204, 21, 0.55), 0 12px 26px rgba(0, 0, 0, 0.55), inset 0 2px 6px rgba(255,255,255,0.75)'
+                      : isSel
                       ? '0 0 18px #facc15, inset 0 2px 4px rgba(255,255,255,0.6)'
                       : '0 4px 10px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.4)',
                     display: 'flex',
                     flexDirection: isH ? 'row' : 'column',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '4px',
+                    padding: '4px 6px',
                     boxSizing: 'border-box',
                     position: 'relative',
                   }}
                 >
-                  {/* Headlights / Windshield Styling */}
-                  <span style={{ fontSize: '18px', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.4))' }}>
-                    {v.icon}
-                  </span>
+                  {/* Leading End: Open-direction arrow when grabbed, otherwise vehicle icon */}
+                  {isGrabbed && canSlideMinus ? (
+                    <span
+                      className="rush-drive-arrow"
+                      style={{
+                        fontSize: '18px',
+                        fontWeight: 900,
+                        color: '#fef08a',
+                        textShadow: '0 2px 4px rgba(0,0,0,0.75)',
+                      }}
+                    >
+                      {isH ? '◀' : '▲'}
+                    </span>
+                  ) : (
+                    <span style={{ fontSize: '18px', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.4))' }}>
+                      {v.icon}
+                    </span>
+                  )}
 
-                  {/* Red Car Star Badge */}
-                  {v.isTarget && (
+                  {/* Center Badge: Red Car ESCAPE or Grabbed icon */}
+                  {v.isTarget ? (
                     <span
                       style={{
                         fontSize: '12px',
@@ -737,12 +925,30 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
                     >
                       ESCAPE
                     </span>
-                  )}
+                  ) : isGrabbed ? (
+                    <span style={{ fontSize: '18px', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.5))' }}>
+                      {v.icon}
+                    </span>
+                  ) : null}
 
-                  {/* Length Indicator / Tail */}
-                  <span style={{ fontSize: '11px', opacity: 0.8, color: '#fff', fontWeight: 700 }}>
-                    {v.length === 3 ? '🚛' : '🚗'}
-                  </span>
+                  {/* Trailing End: Open-direction arrow when grabbed, otherwise length indicator */}
+                  {isGrabbed && canSlidePlus ? (
+                    <span
+                      className="rush-drive-arrow"
+                      style={{
+                        fontSize: '18px',
+                        fontWeight: 900,
+                        color: '#fef08a',
+                        textShadow: '0 2px 4px rgba(0,0,0,0.75)',
+                      }}
+                    >
+                      {isH ? '▶' : '▼'}
+                    </span>
+                  ) : (
+                    <span style={{ fontSize: '11px', opacity: 0.8, color: '#fff', fontWeight: 700 }}>
+                      {v.length === 3 ? '🚛' : '🚗'}
+                    </span>
+                  )}
                 </div>
               </div>
             );
@@ -750,9 +956,68 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
         </div>
       </div>
 
-      {/* Touch & D-pad Directional Slide Buttons for Selected Car */}
+      {/* TV Polish #4: Clean TV Driving / Browse HUD */}
+      {!won && grabbedVehicle && (
+        <div
+          className="rush-driving-hud"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '12px',
+            padding: '8px 18px',
+            marginBottom: '12px',
+            borderRadius: '24px',
+            background: 'linear-gradient(135deg, #fef08a 0%, #f59e0b 100%)',
+            color: '#451a03',
+            fontWeight: 800,
+            fontSize: '15px',
+            boxShadow: '0 6px 18px rgba(245, 158, 11, 0.45)',
+            border: '3px solid #fff',
+          }}
+        >
+          <span>
+            🎮 Driving <b>{grabbedVehicle.name}</b> · Press{' '}
+            <b>{grabbedVehicle.orientation === 'H' ? '◀ ▶' : '▲ ▼'}</b> to slide · Press <b>OK</b> to park
+          </span>
+          <button
+            className="btn"
+            style={{
+              padding: '4px 12px',
+              fontSize: '13px',
+              borderRadius: '14px',
+              minHeight: '30px',
+              background: '#fff',
+              color: '#0f172a',
+            }}
+            onClick={releaseCar}
+          >
+            🅿️ Park
+          </button>
+        </div>
+      )}
+
+      {!won && !grabbedVehicle && (
+        <div
+          className="rush-tv-browse-hud"
+          style={{
+            padding: '6px 16px',
+            marginBottom: '10px',
+            borderRadius: '20px',
+            background: 'rgba(15, 23, 42, 0.65)',
+            color: '#e0f2fe',
+            fontWeight: 700,
+            fontSize: '14px',
+            border: '2px solid rgba(56, 189, 248, 0.5)',
+          }}
+        >
+          🎮 Move onto any car and press <b>OK</b> to grab &amp; drive!
+        </div>
+      )}
+
+      {/* Touch & Desktop Directional Slide Buttons for Selected Car (Hidden in TV Mode for cleaner remote nav) */}
       {selectedVehicle && !won && (
         <div
+          className="rush-touch-controls"
           style={{
             display: 'flex',
             flexDirection: 'column',

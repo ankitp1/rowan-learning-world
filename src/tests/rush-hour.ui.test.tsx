@@ -240,4 +240,36 @@ describe('Rush Hour UI & Interaction', () => {
 
     expect(screen.getAllByText(/Level 2: Cross Traffic/i).length).toBeGreaterThan(0);
   });
+
+  it('supports Chromecast Grab & Drive mode with navLock, lane arrows, and blocking-car wiggle', () => {
+    render(
+      <RushHour
+        profile={mockProfile}
+        theme={mockTheme}
+        onExit={() => {}}
+        onComplete={() => {}}
+      />
+    );
+
+    const redCar = screen.getByRole('button', { name: /Red Racer/i });
+
+    // Press Enter on Red Racer to enter Grab & Drive mode
+    fireEvent.keyDown(redCar, { key: 'Enter' });
+    expect(document.body.dataset.navLock).toBe('1');
+    expect(screen.getByText(/Driving/i)).toBeTruthy();
+
+    // Push right into Yellow Taxi -> triggers blocking wiggle + commentary
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByText(/Yellow Taxi is blocking the lane/i)).toBeTruthy();
+    const taxiCar = screen.getByRole('button', { name: /Yellow Taxi/i });
+    expect(taxiCar.className).toContain('rush-blocking-wiggle');
+
+    // Slide left into open space (col 1 -> col 0)
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByText(/Moves: 1/i)).toBeTruthy();
+
+    // Press Enter to park & release navLock
+    fireEvent.keyDown(window, { key: 'Enter' });
+    expect(document.body.dataset.navLock).toBeUndefined();
+  });
 });

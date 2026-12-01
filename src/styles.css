@@ -2771,6 +2771,40 @@ table.skills { width: 100%; border-collapse: collapse; font-size: 16px; } table.
   transition: transform 180ms ease-out, box-shadow 180ms ease-out !important;
 }
 
+/* Rush Hour Chromecast / TV Grab & Drive Polish */
+.rush-tv-browse-hud {
+  display: none;
+}
+.tv-mode .rush-tv-browse-hud {
+  display: inline-block;
+}
+.tv-mode .rush-touch-controls {
+  display: none !important;
+}
+.tv-mode .rush-car.grabbed {
+  box-shadow: 0 0 0 5px #0f172a, 0 0 0 13px #38bdf8, 0 14px 32px rgba(56, 189, 248, 0.75) !important;
+  transform: scale(1.08) !important;
+  z-index: 60 !important;
+  border-radius: 18px;
+}
+@keyframes rushWiggle {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-2deg); }
+  40% { transform: translateX(6px) rotate(2deg); }
+  60% { transform: translateX(-5px) rotate(-1deg); }
+  80% { transform: translateX(5px) rotate(1deg); }
+}
+.rush-blocking-wiggle {
+  animation: rushWiggle 0.45s ease-in-out !important;
+}
+@keyframes rushLanePulse {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+.rush-lane-open {
+  animation: rushLanePulse 1.1s ease-in-out infinite;
+}
+
 /* Clay Material Specification (Page 3 Foundation Spec) */
 .clay-card,
 .hub-mission-card,

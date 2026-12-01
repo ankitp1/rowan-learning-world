@@ -103,6 +103,28 @@ export function isValidMove(v: Vehicle, newPos: number, vehicles: Vehicle[]): bo
 }
 
 /**
+ * Returns the vehicle immediately blocking `v` when trying to move 1 step in `direction` (-1 or +1),
+ * or null if the path is open or hits the board boundary.
+ */
+export function findBlockingVehicle(
+  v: Vehicle,
+  direction: -1 | 1,
+  vehicles: Vehicle[]
+): Vehicle | null {
+  const checkRow = v.orientation === 'V' ? (direction < 0 ? v.row - 1 : v.row + v.length) : v.row;
+  const checkCol = v.orientation === 'H' ? (direction < 0 ? v.col - 1 : v.col + v.length) : v.col;
+
+  if (checkRow < 0 || checkRow >= BOARD_SIZE || checkCol < 0 || checkCol >= BOARD_SIZE) {
+    return null;
+  }
+
+  const grid = buildOccupancyGrid(vehicles, v.id);
+  const blockerId = grid[checkRow][checkCol];
+  if (!blockerId) return null;
+  return vehicles.find((item) => item.id === blockerId) || null;
+}
+
+/**
  * Checks if the board state has been won (Red car reaches exit col 4 or beyond).
  */
 export function isLevelSolved(vehicles: Vehicle[]): boolean {
