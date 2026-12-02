@@ -1,23 +1,29 @@
-import { Component, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Component, Suspense, useCallback, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { getDB, getProfile, useDB } from './core/db';
+import { copyTextCompat, formatBugReportMarkdown, logClientError, setCurrentErrorRoute } from './core/errorLog';
 
 interface ErrorBoundaryState {
   error: Error | null;
+  copied?: boolean;
 }
 
 class AppErrorBoundary extends Component<
   { resetKey: string; onBack: () => void; children: ReactNode },
   ErrorBoundaryState
 > {
-  state: ErrorBoundaryState = { error: null };
+  state: ErrorBoundaryState = { error: null, copied: false };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { error };
+    return { error, copied: false };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    logClientError('boundary', error.message || 'Render error', `${error.stack ?? ''}\n${info.componentStack ?? ''}`);
   }
 
   componentDidUpdate(prevProps: { resetKey: string }) {
     if (prevProps.resetKey !== this.props.resetKey && this.state.error) {
-      this.setState({ error: null });
+      this.setState({ error: null, copied: false });
     }
   }
 
@@ -25,10 +31,13 @@ class AppErrorBoundary extends Component<
     if (this.state.error) {
       return (
         <div className="screen">
-          <div className="card" style={{ maxWidth: '480px', textAlign: 'center' }}>
+          <div className="card" style={{ maxWidth: '500px', textAlign: 'center' }}>
             <h2>Oops! This game needs a quick refresh</h2>
             <p className="small">
               {this.state.error.message || 'Could not load this activity.'}
+            </p>
+            <p className="small" style={{ opacity: 0.75 }}>
+              This error was automatically logged &amp; synced for troubleshooting.
             </p>
             <div className="row">
               <button className="btn primary" onClick={() => window.location.reload()}>
@@ -37,7 +46,16 @@ class AppErrorBoundary extends Component<
               <button
                 className="btn"
                 onClick={() => {
-                  this.setState({ error: null });
+                  const ok = copyTextCompat(formatBugReportMarkdown());
+                  this.setState({ copied: ok });
+                }}
+              >
+                {this.state.copied ? '✅ Copied!' : '📋 Copy Error'}
+              </button>
+              <button
+                className="btn"
+                onClick={() => {
+                  this.setState({ error: null, copied: false });
                   this.props.onBack();
                 }}
               >
@@ -106,9 +124,14 @@ export default function App() {
   useEffect(() => { setSpeechRate(profile?.settings.speechRate ?? 0.9); }, [profile?.settings.speechRate]);
   useEffect(() => { loadRecordedSounds(); startCloudSync(); initTVOptimization(); }, []);
 
-  // Keep the D-pad cursor on something sensible after every screen change.
-  const routeKey = route.name + ('key' in route ? route.key : '') + ('appId' in route ? route.appId : '') + String(gate);
-  useEffect(() => { stopSpeaking(); const id = setTimeout(focusFirst, 120); return () => clearTimeout(id); }, [routeKey]);
+  // Keep the D-pad cursor on something sensible after every screen change & track route for error logs.
+  const routeKey = route.name + ('key' in route ? ':' + route.key : '') + ('appId' in route ? ':' + route.appId : '') + String(gate);
+  useEffect(() => {
+    setCurrentErrorRoute(route.name + ('key' in route ? ':' + route.key : '') + ('appId' in route ? ':' + route.appId : ''));
+    stopSpeaking();
+    const id = setTimeout(focusFirst, 120);
+    return () => clearTimeout(id);
+  }, [routeKey]);
 
   const pick = (id: string) => {
     setPid(id);

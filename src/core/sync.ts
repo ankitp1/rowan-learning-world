@@ -219,6 +219,12 @@ export function mergeDB(local: DB, remote: DB): DB {
   if ((rParent.updatedAt ?? 0) > (lParent.updatedAt ?? 0)) parent = rParent;
   else if (!lParent.pinHash && rParent.pinHash) parent = rParent;
 
+  // Merge client diagnostic/error logs by id (newest 25)
+  const logMap = new Map<string, NonNullable<DB['errorLogs']>[number]>();
+  for (const e of local.errorLogs ?? []) logMap.set(e.id, e);
+  for (const e of remote.errorLogs ?? []) logMap.set(e.id, e);
+  const errorLogs = [...logMap.values()].sort((a, b) => b.at - a.at).slice(0, 25);
+
   return {
     version: 1,
     profiles,
@@ -230,6 +236,7 @@ export function mergeDB(local: DB, remote: DB): DB {
     gameLevels,
     deletedProfiles,
     skillResets,
+    errorLogs,
     parent,
   };
 }

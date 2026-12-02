@@ -8,6 +8,19 @@ import type { Attempt, Profile, SkillState } from './types';
 const KEY = 'rowan-learning-world.v1';
 const MAX_ATTEMPTS = 6000;
 
+export interface ErrorLogEntry {
+  id: string;
+  at: number;
+  source: 'onerror' | 'unhandledrejection' | 'boundary' | 'console' | 'manual';
+  message: string;
+  stack?: string;
+  route: string;
+  deviceId: string;
+  legacy: boolean;
+  viewport: string;
+  ua: string;
+}
+
 export interface DB {
   version: 1;
   profiles: Profile[];
@@ -25,6 +38,8 @@ export interface DB {
   deletedProfiles?: Record<string, number>;
   /** profileId -> skillId -> resetAt ms so sync doesn't fold pre-reset attempts */
   skillResets?: Record<string, Record<string, number>>;
+  /** Synced client error/diagnostic logs (capped at 25) so iPad errors can be viewed from desktop */
+  errorLogs?: ErrorLogEntry[];
   /** One grown-up PIN covers every profile. */
   parent: { pinHash?: string; salt?: string; updatedAt?: number };
 }
@@ -51,7 +66,7 @@ export function sanitizeProfiles(profiles: Profile[]): Profile[] {
 function empty(): DB {
   return {
     version: 1, profiles: [], attempts: {}, skills: {}, playtime: {},
-    devicePlaytime: {}, appTime: {}, gameLevels: {}, deletedProfiles: {}, skillResets: {}, parent: {},
+    devicePlaytime: {}, appTime: {}, gameLevels: {}, deletedProfiles: {}, skillResets: {}, errorLogs: [], parent: {},
   };
 }
 

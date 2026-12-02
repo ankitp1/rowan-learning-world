@@ -12,6 +12,7 @@ import { getTodayQuest, isQuestDoneToday } from '../core/realWorldQuests';
 import { RealWorldQuestModal } from './RealWorldQuestModal';
 import { AgeOnboardingModal } from '../ui/AgeOnboarding';
 import { HelperAvatar, IslandBase, MapTrail } from '../ui/Art';
+import { ErrorLogModal } from '../ui/ErrorLogModal';
 import { HubOptionsModal } from '../ui/HubOptionsModal';
 import { ThemePickerModal } from '../ui/ThemePicker';
 import { WelcomeTourModal } from '../ui/WelcomeTour';
@@ -85,6 +86,7 @@ export default function Hub({
   const [lockedModal, setLockedModal] = useState(false);
   const [showAdultGate, setShowAdultGate] = useState(false);
   const [showQuestModal, setShowQuestModal] = useState(false);
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
   const routine = useMemo(() => getTodayRoutine(), []);
   const todayQuest = useMemo(() => getTodayQuest(), []);
   const [unlocked, setUnlocked] = useState(() => isVoyageUnlocked(profile.id));
@@ -177,10 +179,10 @@ export default function Hub({
     });
   };
 
+  // Mystery Manor island hidden (unused) — 4 crisp islands fit cleanly in 1 row on iPad & TV
   const islands: { key: IslandKey; name: string; emoji: string }[] = [
     { key: 'reading', name: theme.islands.reading, emoji: theme.islandEmoji.reading },
     { key: 'math', name: theme.islands.math, emoji: theme.islandEmoji.math },
-    { key: 'mystery', name: theme.mystery.name, emoji: theme.mystery.emoji },
     { key: 'brain', name: theme.brain.name, emoji: theme.brain.emoji },
     { key: 'games', name: theme.islands.games, emoji: theme.islandEmoji.games },
   ];
@@ -442,10 +444,12 @@ export default function Hub({
           onOpenAgeModal={() => setAgeModal(true)}
           onOpenStickerBook={() => setBook(true)}
           onOpenTour={() => setShowTour(true)}
+          onOpenDiagnostics={() => setShowDiagnostics(true)}
           onOpenGrownUps={onGrownUps}
           onClose={() => setShowOptions(false)}
         />
       )}
+      {showDiagnostics && <ErrorLogModal onClose={() => setShowDiagnostics(false)} />}
       {showThemePicker && (
         <ThemePickerModal
           currentThemeId={theme.id}

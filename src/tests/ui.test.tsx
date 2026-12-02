@@ -108,11 +108,8 @@ describe('first run to Parent Mode', () => {
 
   it('plays the mystery story: read, collect a clue, solve', async () => {
     const p = getDB().profiles[0];
+    window.location.hash = '#play:mystery-story';
     render(<StrictMode><App /></StrictMode>);
-    click(/Rowan/);
-    await screen.findByText(/Start a mission/);
-    click(/Mystery Manor/);
-    click(/Missing Map/);
     await waitFor(() => expect(document.querySelector('.story-text')?.textContent).toContain('Themapisnotinthebox')); // each word is its own button
     // tapping a word offers help
     fireEvent.click(screen.getByRole('button', { name: 'gone!' }));
@@ -134,6 +131,7 @@ describe('first run to Parent Mode', () => {
     await screen.findByText('Case solved!', {}, wait);
     const comp = getDB().attempts[p.id].filter((a) => a.appId === 'mystery-story');
     expect(comp.map((a) => a.skillIds[0])).toEqual(['read.comp.recall', 'read.comp.sequence', 'read.comp.infer']);
+    window.location.hash = '';
   }, 90_000);
 
   it('opens a mission and shows the first activity', async () => {

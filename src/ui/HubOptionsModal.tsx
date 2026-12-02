@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { getErrorLogs } from '../core/errorLog';
 import type { Theme } from '../core/types';
 import { focusFirst, useBackHandler } from '../core/nav';
 
@@ -10,6 +11,7 @@ export function HubOptionsModal({
   onOpenAgeModal,
   onOpenStickerBook,
   onOpenTour,
+  onOpenDiagnostics,
   onOpenGrownUps,
   onClose,
 }: {
@@ -20,9 +22,11 @@ export function HubOptionsModal({
   onOpenAgeModal: () => void;
   onOpenStickerBook: () => void;
   onOpenTour: () => void;
+  onOpenDiagnostics?: () => void;
   onOpenGrownUps: () => void;
   onClose: () => void;
 }) {
+  const errorCount = getErrorLogs().length;
   const handleClose = () => {
     onClose();
     setTimeout(() => {
@@ -110,6 +114,25 @@ export function HubOptionsModal({
             </div>
             <span className="tile-arrow">➔</span>
           </button>
+
+          {onOpenDiagnostics && (
+            <button
+              className="option-tile"
+              onClick={() => { onClose(); onOpenDiagnostics(); }}
+              aria-label="Open diagnostics and bug report logs"
+            >
+              <span className="tile-icon">🐛</span>
+              <div className="tile-text">
+                <b>Diagnostics &amp; Bug Report</b>
+                <small>
+                  {errorCount > 0
+                    ? `${errorCount} error${errorCount === 1 ? '' : 's'} logged · Tap to view`
+                    : 'View & sync device error logs'}
+                </small>
+              </div>
+              <span className="tile-arrow">➔</span>
+            </button>
+          )}
 
           <button
             className="option-tile grownups-tile"

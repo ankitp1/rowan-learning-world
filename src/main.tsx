@@ -2,11 +2,13 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/fredoka';
 import App from './App';
+import { initErrorLogging } from './core/errorLog';
 import { initLegacySupportIfNeeded } from './core/legacyDevice';
 import { initTVOptimization } from './core/tv';
 import './styles.css';
 
 initLegacySupportIfNeeded();
+initErrorLogging();
 initTVOptimization();
 
 createRoot(document.getElementById('root')!).render(
