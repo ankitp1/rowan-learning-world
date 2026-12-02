@@ -135,6 +135,8 @@ export default function Hub({
     }
   };
   const [showTour, setShowTour] = useState(() => {
+    // Skip Welcome Tour onboarding on legacy iPads
+    if (isLegacyDevice()) return false;
     // Show on first run or if explicitly opened
     try {
       return !localStorage?.getItem?.(`rlw.tourDone.${profile.id}`);
@@ -455,7 +457,7 @@ export default function Hub({
           onOpenThemePicker={() => setShowThemePicker(true)}
           onOpenAgeModal={() => setAgeModal(true)}
           onOpenStickerBook={() => setBook(true)}
-          onOpenTour={() => setShowTour(true)}
+          onOpenTour={isLegacyDevice() ? undefined : () => setShowTour(true)}
           onOpenQuest={isLegacyDevice() ? () => setShowQuestModal(true) : undefined}
           onStartMission={isLegacyDevice() ? onMission : undefined}
           onOpenDiagnostics={() => setShowDiagnostics(true)}

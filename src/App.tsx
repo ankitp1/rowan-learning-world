@@ -137,7 +137,8 @@ export default function App() {
   const pick = (id: string) => {
     setPid(id);
     const p = getProfile(id); // read fresh: a just-created profile isn't in this render's snapshot
-    setRoute(p && !p.placementDone ? { name: 'placement' } : { name: 'hub' });
+    // Skip Placement onboarding on legacy iPads so kids land straight on the Hub
+    setRoute(!isLegacyDevice() && p && !p.placementDone ? { name: 'placement' } : { name: 'hub' });
   };
 
   // Close Grown-ups PIN gate modal first if open

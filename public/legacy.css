@@ -557,7 +557,111 @@ html.legacy-device .maze-svg { width: 420px; height: 420px; }
 html.legacy-device .dpad { width: 252px; margin: 0 auto; }
 html.legacy-device .dpad button { width: 78px; height: 78px; margin: 3px; }
 html.legacy-device .mitem { width: 82px; height: 82px; font-size: 46px; margin: 6px; background: #fff8e7 !important; }
-html.legacy-device .plank { width: 44px; margin: 2px; }
+html.legacy-device .plank {
+  display: inline-block !important;
+  width: 54px !important;
+  height: 68px !important;
+  line-height: 62px !important;
+  text-align: center !important;
+  margin: 3px !important;
+  border-radius: 12px !important;
+  border: 3px dashed rgba(255, 255, 255, 0.7) !important;
+  background: rgba(15, 23, 42, 0.25) !important;
+  color: #ffffff !important;
+  font-size: 24px !important;
+  font-weight: 800 !important;
+  vertical-align: middle;
+}
+html.legacy-device .plank.compact {
+  width: 40px !important;
+  height: 46px !important;
+  line-height: 42px !important;
+  font-size: 16px !important;
+  margin: 2px !important;
+}
+html.legacy-device .plank.on {
+  background: #d49452 !important;
+  background: -webkit-linear-gradient(top, #e4ad72, #c2813f) !important;
+  background: linear-gradient(180deg, #e4ad72, #c2813f) !important;
+  border: 2px solid #8a5126 !important;
+  color: #4a2a0c !important;
+  box-shadow: 0 5px 0 #8a5126 !important;
+}
+html.legacy-device .plank.try {
+  background: #fde047 !important;
+  border: 2px solid #ca8a04 !important;
+  color: #4a2a0c !important;
+  box-shadow: 0 5px 0 #b48a00 !important;
+}
+html.legacy-device .plank.fit {
+  background: #8ee6a6 !important;
+  border: 2px solid #3fa75f !important;
+  color: #064e3b !important;
+  box-shadow: 0 5px 0 #3fa75f !important;
+}
+html.legacy-device .plank.over {
+  background: #e63946 !important;
+  border: 2px solid #991b1b !important;
+  color: #ffffff !important;
+}
+html.legacy-device .bridge {
+  display: block !important;
+  margin: 10px auto !important;
+  padding: 16px 18px !important;
+  max-width: 720px;
+  background: rgba(15, 35, 55, 0.45) !important;
+  border: 3px solid rgba(255, 255, 255, 0.45) !important;
+  border-radius: 26px !important;
+}
+html.legacy-device .bridge-rows-stack {
+  display: block !important;
+  text-align: center !important;
+  margin: 10px 0 !important;
+}
+html.legacy-device .bridge-row {
+  display: block !important;
+  text-align: center !important;
+  white-space: nowrap;
+  margin-bottom: 6px !important;
+}
+html.legacy-device .bridge-cap-bar {
+  display: inline-block !important;
+  margin: 0 auto 10px !important;
+  padding: 6px 14px !important;
+  background: rgba(15, 35, 55, 0.55) !important;
+  border-radius: 30px !important;
+}
+html.legacy-device .bcb-label,
+html.legacy-device .bcb-pills {
+  display: inline-block !important;
+  vertical-align: middle !important;
+}
+html.legacy-device .bcb-pill {
+  display: inline-block !important;
+  min-height: 36px !important;
+  min-width: 0 !important;
+  padding: 6px 14px !important;
+  margin: 2px 4px !important;
+  background: rgba(15, 23, 42, 0.55) !important;
+  color: #ffffff !important;
+  border-radius: 20px !important;
+}
+html.legacy-device .bcb-pill.active {
+  background: #ffb703 !important;
+  color: #10323f !important;
+}
+html.legacy-device .bridge-target-badge {
+  display: inline-block !important;
+  margin-bottom: 8px !important;
+}
+html.legacy-device .bridge-target-badge > span {
+  display: inline-block !important;
+  margin: 0 4px !important;
+}
+html.legacy-device .bridge-msg {
+  font-size: 22px !important;
+  color: #ffffff !important;
+}
 html.legacy-device .hpeg { height: 320px; margin: 0 8px; }
 html.legacy-device .theme-card-mini { display: inline-block !important; width: 210px; margin: 5px; text-align: left; }
 html.legacy-device .theme-card { display: inline-block !important; width: 220px; margin: 6px; }

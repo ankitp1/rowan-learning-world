@@ -23,7 +23,7 @@ export function HubOptionsModal({
   onOpenThemePicker: () => void;
   onOpenAgeModal: () => void;
   onOpenStickerBook: () => void;
-  onOpenTour: () => void;
+  onOpenTour?: () => void;
   onOpenQuest?: () => void;
   onStartMission?: () => void;
   onOpenDiagnostics?: () => void;
@@ -106,18 +106,20 @@ export function HubOptionsModal({
             <span className="tile-arrow">➔</span>
           </button>
 
-          <button
-            className="option-tile"
-            onClick={() => { onClose(); onOpenTour(); }}
-            aria-label="Open welcome tour"
-          >
-            <span className="tile-icon">💡</span>
-            <div className="tile-text">
-              <b>Welcome Tour</b>
-              <small>How {profileName}'s World works</small>
-            </div>
-            <span className="tile-arrow">➔</span>
-          </button>
+          {onOpenTour && (
+            <button
+              className="option-tile"
+              onClick={() => { onClose(); onOpenTour(); }}
+              aria-label="Open welcome tour"
+            >
+              <span className="tile-icon">💡</span>
+              <div className="tile-text">
+                <b>Welcome Tour</b>
+                <small>How {profileName}'s World works</small>
+              </div>
+              <span className="tile-arrow">➔</span>
+            </button>
+          )}
 
           {onOpenQuest && (
             <button
