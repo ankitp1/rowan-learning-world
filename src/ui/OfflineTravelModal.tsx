@@ -3,6 +3,8 @@ import { isLegacyDevice } from '../core/legacyDevice';
 import { useBackHandler } from '../core/nav';
 import {
   getAppCacheSummary,
+  isBrowserOnline,
+  isManualOfflineMode,
   prepareAllGamesOffline,
   setOfflineMode,
   useOfflineMode,
@@ -11,10 +13,16 @@ import { pullAndMergeNow, pushNow } from '../core/sync';
 
 export function OfflineTravelModal({ onClose }: { onClose: () => void }) {
   const offline = useOfflineMode();
+  const manualOffline = isManualOfflineMode();
+  const onlineNow = isBrowserOnline();
   const legacy = isLegacyDevice();
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState(() =>
-    legacy ? getAppCacheSummary().label : 'Tap below on Wi-Fi to download every game for flights & travel.'
+    !onlineNow
+      ? '✈️ No Wi-Fi detected — Offline Mode is active automatically! All games & progress save locally.'
+      : legacy
+      ? getAppCacheSummary().label
+      : 'Tap below on Wi-Fi to download every game for flights & travel. Offline Mode activates automatically whenever Wi-Fi drops!'
   );
 
   useBackHandler(() => {
@@ -32,13 +40,13 @@ export function OfflineTravelModal({ onClose }: { onClose: () => void }) {
   };
 
   const handleToggleOffline = () => {
-    const next = !offline;
+    const next = !manualOffline;
     setOfflineMode(next);
     if (!next && navigator.onLine) {
       setStatusMsg('🌐 Back Online! Syncing your stars & progress...');
       void pullAndMergeNow().then(() => pushNow());
     } else if (next) {
-      setStatusMsg('✈️ Offline Mode ON — Cloud sync paused to save battery & prevent network errors.');
+      setStatusMsg('✈️ Forced Offline Mode ON — Cloud sync paused until you switch back to Auto.');
     }
   };
 
@@ -110,7 +118,11 @@ export function OfflineTravelModal({ onClose }: { onClose: () => void }) {
               color: '#0f172a',
             }}
           >
-            {offline ? '✈️ Offline Mode: ON (Tap for Online)' : '🌐 Offline Mode: OFF'}
+            {manualOffline
+              ? '✈️ Forced Offline: ON (Tap for Auto)'
+              : !onlineNow
+              ? '✈️ Auto-Offline (No Wi-Fi)'
+              : '🌐 Auto-Detect Wi-Fi (Tap to Force Offline)'}
           </button>
         </div>
 

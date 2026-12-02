@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 const OFFLINE_KEY = 'rlw.offlineMode.v1';
 
-let offlineFlag = (() => {
+let manualOfflineFlag = (() => {
   try {
     return typeof localStorage !== 'undefined' && localStorage.getItem(OFFLINE_KEY) === '1';
   } catch {
@@ -10,20 +10,45 @@ let offlineFlag = (() => {
   }
 })();
 
-const listeners = new Set<() => void>();
+let browserOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
 
+const listeners = new Set<() => void>();
+const notify = () => {
+  listeners.forEach((l) => l());
+};
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('offline', () => {
+    browserOnline = false;
+    notify();
+  });
+  window.addEventListener('online', () => {
+    browserOnline = true;
+    notify();
+  });
+}
+
+/** True when either Wi-Fi/network is disconnected OR user manually enabled Offline Mode. */
 export function isOfflineMode(): boolean {
-  return offlineFlag;
+  return manualOfflineFlag || !browserOnline;
+}
+
+export function isManualOfflineMode(): boolean {
+  return manualOfflineFlag;
+}
+
+export function isBrowserOnline(): boolean {
+  return browserOnline;
 }
 
 export function setOfflineMode(next: boolean) {
-  offlineFlag = Boolean(next);
+  manualOfflineFlag = Boolean(next);
   try {
-    localStorage.setItem(OFFLINE_KEY, offlineFlag ? '1' : '0');
+    localStorage.setItem(OFFLINE_KEY, manualOfflineFlag ? '1' : '0');
   } catch {
     /* ignore */
   }
-  listeners.forEach((l) => l());
+  notify();
 }
 
 export function subscribeOfflineMode(l: () => void) {
