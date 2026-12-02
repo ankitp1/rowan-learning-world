@@ -31,9 +31,16 @@ const TONE: Record<string, Record<string, string>> = {
 
 export type IslandKey = 'reading' | 'math' | 'mystery' | 'brain' | 'games';
 
-export const appsOnIsland = (key: IslandKey, profile: Profile): MiniApp[] =>
-  APPS.filter((a) => !profile.settings.disabledApps.includes(a.id)).filter((a) =>
-    key === 'mystery' || key === 'brain' ? a.place === key : !a.place && a.subject === (key as Subject));
+const LEGACY_AUDIO_ONLY_APPS = new Set(['echo', 'sight-cannon']);
+
+export const appsOnIsland = (key: IslandKey, profile: Profile): MiniApp[] => {
+  const legacy = isLegacyDevice();
+  return APPS.filter((a) => !profile.settings.disabledApps.includes(a.id))
+    .filter((a) => !legacy || !LEGACY_AUDIO_ONLY_APPS.has(a.id))
+    .filter((a) =>
+      key === 'mystery' || key === 'brain' ? a.place === key : !a.place && a.subject === (key as Subject)
+    );
+};
 
 function StickerBook({ profile, theme, onClose }: { profile: Profile; theme: Theme; onClose: () => void }) {
   useBackHandler(() => {
@@ -289,62 +296,66 @@ export default function Hub({
             </div>
           </button>
 
-          <button
-            className="hub-mission-card mission-secondary-card"
-            onClick={() => setShowQuestModal(true)}
-            onFocus={() => onDwell(`Real-World Quest: ${todayQuest.title}`)}
-            onBlur={onLeave}
-            aria-label={`Real-World Quest: ${todayQuest.title} - Find things at home`}
-            style={{
-              flex: '1.2 1 240px',
-              maxWidth: '340px',
-              padding: '18px 20px',
-              border: questDone ? '3px solid #86efac' : '3px solid #fde047',
-              background: questDone ? 'linear-gradient(175deg, rgba(240, 253, 244, 0.95) 0%, rgba(220, 252, 231, 0.95) 100%)' : undefined,
-            }}
-          >
-            <div className="mission-art-box" style={{ width: '74px', height: '74px' }}>
-              <span className="mission-badge-emoji" style={{ fontSize: '36px' }}>{todayQuest.icon}</span>
-            </div>
-            <div className="mission-details" style={{ textAlign: 'left' }}>
-              <div className="row align-center gap-6" style={{ justifyContent: 'flex-start' }}>
-                <span className="mission-tag" style={{ fontSize: '11px', background: '#e0f2fe', color: '#0369a1' }}>
-                  🏡 REAL-WORLD
-                </span>
-                {questDone && (
-                  <span className="chip" style={{ fontSize: '11px', background: '#dcfce7', color: '#166534', padding: '1px 6px', height: 'auto', minHeight: 'unset' }}>
-                    ⭐ Done!
-                  </span>
-                )}
-              </div>
-              <h3 style={{ margin: '3px 0 2px', fontSize: '17px', fontWeight: 700 }}>{todayQuest.title}</h3>
-              <div className="mission-play-prompt" style={{ padding: '0', background: 'none' }}>
-                <b style={{ fontSize: '14px', color: '#0284c7' }}>{questDone ? 'View Quest ▶' : 'Explore Quest ▶'}</b>
-              </div>
-            </div>
-          </button>
+          {!isLegacyDevice() && (
+            <>
+              <button
+                className="hub-mission-card mission-secondary-card"
+                onClick={() => setShowQuestModal(true)}
+                onFocus={() => onDwell(`Real-World Quest: ${todayQuest.title}`)}
+                onBlur={onLeave}
+                aria-label={`Real-World Quest: ${todayQuest.title} - Find things at home`}
+                style={{
+                  flex: '1.2 1 240px',
+                  maxWidth: '340px',
+                  padding: '18px 20px',
+                  border: questDone ? '3px solid #86efac' : '3px solid #fde047',
+                  background: questDone ? 'linear-gradient(175deg, rgba(240, 253, 244, 0.95) 0%, rgba(220, 252, 231, 0.95) 100%)' : undefined,
+                }}
+              >
+                <div className="mission-art-box" style={{ width: '74px', height: '74px' }}>
+                  <span className="mission-badge-emoji" style={{ fontSize: '36px' }}>{todayQuest.icon}</span>
+                </div>
+                <div className="mission-details" style={{ textAlign: 'left' }}>
+                  <div className="row align-center gap-6" style={{ justifyContent: 'flex-start' }}>
+                    <span className="mission-tag" style={{ fontSize: '11px', background: '#e0f2fe', color: '#0369a1' }}>
+                      🏡 REAL-WORLD
+                    </span>
+                    {questDone && (
+                      <span className="chip" style={{ fontSize: '11px', background: '#dcfce7', color: '#166534', padding: '1px 6px', height: 'auto', minHeight: 'unset' }}>
+                        ⭐ Done!
+                      </span>
+                    )}
+                  </div>
+                  <h3 style={{ margin: '3px 0 2px', fontSize: '17px', fontWeight: 700 }}>{todayQuest.title}</h3>
+                  <div className="mission-play-prompt" style={{ padding: '0', background: 'none' }}>
+                    <b style={{ fontSize: '14px', color: '#0284c7' }}>{questDone ? 'View Quest ▶' : 'Explore Quest ▶'}</b>
+                  </div>
+                </div>
+              </button>
 
-          <button
-            className="hub-mission-card mission-secondary-card"
-            onClick={onMission}
-            onFocus={() => onDwell("Start a mission - 5 activities and a treasure chest")}
-            onBlur={onLeave}
-            aria-label="Start a mission - 5 quick jobs to earn stickers"
-            style={{ flex: '1.1 1 220px', maxWidth: '320px', padding: '18px 20px' }}
-          >
-            <div className="mission-art-box" style={{ width: '74px', height: '74px' }}>
-              <span className="mission-badge-emoji" style={{ fontSize: '36px' }}>🗺️</span>
-            </div>
-            <div className="mission-details" style={{ textAlign: 'left' }}>
-              <span className="mission-tag" style={{ fontSize: '11px' }}>★ MISSION</span>
-              <h3 style={{ margin: '3px 0 2px', fontSize: '17px', fontWeight: 700 }}>
-                {theme.mapTitle.replaceAll('{name}', profile.name || 'Rowan')}
-              </h3>
-              <div className="mission-play-prompt" style={{ padding: '0', background: 'none' }}>
-                <b style={{ fontSize: '14px', color: 'var(--primary)' }}>Start a mission ▶</b>
-              </div>
-            </div>
-          </button>
+              <button
+                className="hub-mission-card mission-secondary-card"
+                onClick={onMission}
+                onFocus={() => onDwell("Start a mission - 5 activities and a treasure chest")}
+                onBlur={onLeave}
+                aria-label="Start a mission - 5 quick jobs to earn stickers"
+                style={{ flex: '1.1 1 220px', maxWidth: '320px', padding: '18px 20px' }}
+              >
+                <div className="mission-art-box" style={{ width: '74px', height: '74px' }}>
+                  <span className="mission-badge-emoji" style={{ fontSize: '36px' }}>🗺️</span>
+                </div>
+                <div className="mission-details" style={{ textAlign: 'left' }}>
+                  <span className="mission-tag" style={{ fontSize: '11px' }}>★ MISSION</span>
+                  <h3 style={{ margin: '3px 0 2px', fontSize: '17px', fontWeight: 700 }}>
+                    {theme.mapTitle.replaceAll('{name}', profile.name || 'Rowan')}
+                  </h3>
+                  <div className="mission-play-prompt" style={{ padding: '0', background: 'none' }}>
+                    <b style={{ fontSize: '14px', color: 'var(--primary)' }}>Start a mission ▶</b>
+                  </div>
+                </div>
+              </button>
+            </>
+          )}
         </div>
 
         {/* Row 2: The Islands in One Straight Row */}
@@ -445,6 +456,8 @@ export default function Hub({
           onOpenAgeModal={() => setAgeModal(true)}
           onOpenStickerBook={() => setBook(true)}
           onOpenTour={() => setShowTour(true)}
+          onOpenQuest={isLegacyDevice() ? () => setShowQuestModal(true) : undefined}
+          onStartMission={isLegacyDevice() ? onMission : undefined}
           onOpenDiagnostics={() => setShowDiagnostics(true)}
           onOpenGrownUps={onGrownUps}
           onClose={() => setShowOptions(false)}

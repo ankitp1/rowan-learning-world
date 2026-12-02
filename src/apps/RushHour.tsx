@@ -565,7 +565,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
       {/* Quick Difficulty Selector Strip */}
       <div
         className="row justify-center align-center gap-8"
-        style={{ flexWrap: 'wrap', marginBottom: '10px', width: '100%', maxWidth: '760px' }}
+        style={{ flexWrap: 'wrap', margin: '0 auto 10px', width: '100%', maxWidth: '760px' }}
         role="group"
         aria-label="Difficulty levels"
       >
@@ -607,7 +607,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
           width: '100%',
           maxWidth: '700px',
           padding: '12px 18px',
-          marginBottom: '12px',
+          margin: '0 auto 12px',
           display: 'flex',
           alignItems: 'center',
           gap: '14px',
@@ -808,8 +808,8 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
             style={{
               position: 'absolute',
               top: `${(EXIT_ROW / BOARD_SIZE) * 100}%`,
-              right: '-38px',
-              width: '38px',
+              right: '-46px',
+              width: '44px',
               height: `${(1 / BOARD_SIZE) * 100}%`,
               background: 'repeating-linear-gradient(45deg, #eab308, #eab308 8px, #1e293b 8px, #1e293b 16px)',
               borderTopRightRadius: '14px',
@@ -822,14 +822,14 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
               boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
               color: '#fff',
               fontWeight: 900,
-              fontSize: '11px',
+              fontSize: '10px',
               textShadow: '0 1px 2px #000',
-              lineHeight: 1.1,
+              lineHeight: 1.2,
               zIndex: 3,
             }}
           >
-            <span>EXIT</span>
-            <span style={{ fontSize: '14px', color: '#fef08a' }}>▶</span>
+            <span style={{ display: 'block', letterSpacing: '0.4px' }}>EXIT</span>
+            <span style={{ display: 'block', fontSize: '13px', color: '#fef08a', marginTop: '2px' }}>▶</span>
           </div>
 
           {/* VEHICLES LAYER */}

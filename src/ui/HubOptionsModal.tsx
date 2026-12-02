@@ -11,6 +11,8 @@ export function HubOptionsModal({
   onOpenAgeModal,
   onOpenStickerBook,
   onOpenTour,
+  onOpenQuest,
+  onStartMission,
   onOpenDiagnostics,
   onOpenGrownUps,
   onClose,
@@ -22,6 +24,8 @@ export function HubOptionsModal({
   onOpenAgeModal: () => void;
   onOpenStickerBook: () => void;
   onOpenTour: () => void;
+  onOpenQuest?: () => void;
+  onStartMission?: () => void;
   onOpenDiagnostics?: () => void;
   onOpenGrownUps: () => void;
   onClose: () => void;
@@ -114,6 +118,36 @@ export function HubOptionsModal({
             </div>
             <span className="tile-arrow">➔</span>
           </button>
+
+          {onOpenQuest && (
+            <button
+              className="option-tile"
+              onClick={() => { onClose(); onOpenQuest(); }}
+              aria-label="Open today's real-world quest"
+            >
+              <span className="tile-icon">🏡</span>
+              <div className="tile-text">
+                <b>Real-World Quest</b>
+                <small>Fun screen-free activity at home</small>
+              </div>
+              <span className="tile-arrow">➔</span>
+            </button>
+          )}
+
+          {onStartMission && (
+            <button
+              className="option-tile"
+              onClick={() => { onClose(); onStartMission(); }}
+              aria-label="Start a 5-activity adventure mission"
+            >
+              <span className="tile-icon">🗺️</span>
+              <div className="tile-text">
+                <b>Start a Mission</b>
+                <small>5 quick activities &amp; a sticker chest</small>
+              </div>
+              <span className="tile-arrow">➔</span>
+            </button>
+          )}
 
           {onOpenDiagnostics && (
             <button

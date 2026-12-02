@@ -528,6 +528,7 @@ export default function ConnectFour({ profile, theme, onExit, onComplete }: Mini
           flexWrap: 'wrap',
           width: '100%',
           maxWidth: '880px',
+          margin: '0 auto 8px',
         }}
         role="toolbar"
         aria-label="Game Mode, Board Size, and Difficulty"
@@ -615,10 +616,12 @@ export default function ConnectFour({ profile, theme, onExit, onComplete }: Mini
           );
         })}
 
-        {/* 1-Player Difficulty Pills */}
+        {/* 1-Player Difficulty Pills on their own clean centered row */}
         {mode === '1p' && (
-          <>
-            <span style={{ opacity: 0.45, fontWeight: 900, color: '#fff' }}>|</span>
+          <div
+            className="row justify-center align-center"
+            style={{ width: '100%', gap: '6px', marginTop: '2px' }}
+          >
             {CONNECT_FOUR_DIFFICULTIES.map((tier) => {
               const active = difficulty === tier.key;
               return (
@@ -649,7 +652,7 @@ export default function ConnectFour({ profile, theme, onExit, onComplete }: Mini
                 </button>
               );
             })}
-          </>
+          </div>
         )}
       </div>
 
@@ -658,6 +661,7 @@ export default function ConnectFour({ profile, theme, onExit, onComplete }: Mini
         style={{
           width: '100%',
           maxWidth: '760px',
+          margin: '0 auto 10px',
           padding: '8px 14px',
           display: 'flex',
           alignItems: 'center',
@@ -763,6 +767,7 @@ export default function ConnectFour({ profile, theme, onExit, onComplete }: Mini
         style={{
           width: '94vw',
           maxWidth: boardWrapperMaxWidth,
+          margin: '0 auto',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'stretch',

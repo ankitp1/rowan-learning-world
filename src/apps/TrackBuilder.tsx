@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { awardStars } from '../core/engine';
 import { useBackHandler } from '../core/nav';
+import { isTVMode } from '../core/tv';
 import { sfx, speak, stopSpeaking } from '../core/speech';
 import type { MiniAppProps } from '../core/types';
 import { Confetti, HelperAvatar } from '../ui/Art';
@@ -665,7 +666,9 @@ export default function TrackBuilder({ profile, theme, onExit, onComplete }: Min
   // Greeting on mount
   useEffect(() => {
     stopSpeaking();
-    const welcome = `All aboard Track Builder, ${playerName}! Tap or press OK on the tracks to connect the Start Station to the Finish Flag!`;
+    const welcome = isTVMode()
+      ? `All aboard Track Builder, ${playerName}! Tap or press OK on the tracks to connect the Start Station to the Finish Flag!`
+      : `All aboard Track Builder, ${playerName}! Tap the tracks to spin them and connect Start to Finish!`;
     setCommentary(welcome);
     void speak(welcome);
     return () => {
@@ -1066,7 +1069,7 @@ export default function TrackBuilder({ profile, theme, onExit, onComplete }: Min
       {/* 1-Tap Difficulty Tier Pills */}
       <div
         className="row justify-center align-center gap-8"
-        style={{ flexWrap: 'wrap', marginBottom: '8px', width: '100%', maxWidth: '780px' }}
+        style={{ flexWrap: 'wrap', margin: '0 auto 8px', width: '100%', maxWidth: '780px' }}
         role="group"
         aria-label="Difficulty levels"
       >
@@ -1109,7 +1112,7 @@ export default function TrackBuilder({ profile, theme, onExit, onComplete }: Min
           width: '100%',
           maxWidth: '760px',
           padding: '10px 16px',
-          marginBottom: '10px',
+          margin: '0 auto 10px',
           display: 'flex',
           alignItems: 'center',
           flexWrap: 'wrap',

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { awardStars } from '../core/engine';
 import { useBackHandler } from '../core/nav';
+import { isTVMode } from '../core/tv';
 import { sfx, speak, stopSpeaking } from '../core/speech';
 import type { MiniAppProps } from '../core/types';
 import { Confetti, HelperAvatar } from '../ui/Art';
@@ -694,10 +695,13 @@ export default function RobotTurtles({ profile, theme, onExit, onComplete }: Min
             }}
           >
             <div style={{ fontSize: '13px', fontWeight: 800, color: '#bae6fd', marginBottom: '8px', textAlign: 'left' }}>
-              🎮 Tap or Press OK to Add Commands:
+              {isTVMode() ? '🎮 Tap or Press OK to Add Commands:' : '🎮 Tap to Add Commands:'}
             </div>
             <div className="row justify-center gap-10" style={{ flexWrap: 'wrap' }}>
-              {(['F', 'L', 'R', 'LASER'] as TurtleCommand[]).map((cmd) => {
+              {(currentLevel.ice.length > 0
+                ? (['F', 'L', 'R', 'LASER'] as TurtleCommand[])
+                : (['F', 'L', 'R'] as TurtleCommand[])
+              ).map((cmd) => {
                 const meta = COMMAND_META[cmd];
                 const isSuggested = hintInfo?.command === cmd;
                 return (
