@@ -50,4 +50,15 @@ describe('iOS 9.3.5 Legacy Compatibility Guardrails', () => {
       window.history.pushState({}, '', prev);
     }
   });
+
+  it('never uses `delete element.dataset.*` (throws TypeError in Safari 9 strict mode)', () => {
+    const appsDir = path.resolve(__dirname, '../apps');
+    for (const file of fs.readdirSync(appsDir)) {
+      if (!file.endsWith('.tsx') && !file.endsWith('.ts')) continue;
+      const src = fs.readFileSync(path.join(appsDir, file), 'utf8');
+      expect(src, `${file} should use removeAttribute instead of delete .dataset`).not.toMatch(
+        /delete\s+[^;]*\.dataset\./
+      );
+    }
+  });
 });

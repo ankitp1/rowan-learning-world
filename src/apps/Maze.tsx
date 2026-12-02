@@ -83,7 +83,7 @@ export default function Maze({ profile, theme, onExit, onComplete }: MiniAppProp
 
   useEffect(() => {
     if (won) {
-      delete document.body.dataset.navLock;
+      document.body.removeAttribute('data-nav-lock');
       const id = setTimeout(focusFirst, 60);
       return () => clearTimeout(id);
     }
@@ -94,7 +94,7 @@ export default function Maze({ profile, theme, onExit, onComplete }: MiniAppProp
       if (d) { e.preventDefault(); void move(d); }
     };
     window.addEventListener('keydown', onKey);
-    return () => { delete document.body.dataset.navLock; window.removeEventListener('keydown', onKey); stopSpeaking(); };
+    return () => { document.body.removeAttribute('data-nav-lock'); window.removeEventListener('keydown', onKey); stopSpeaking(); };
   }, [move, won]);
 
   const onPointerDown = (e: React.PointerEvent) => { swipe.current = { x: e.clientX, y: e.clientY }; };

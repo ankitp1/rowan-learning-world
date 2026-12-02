@@ -110,7 +110,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
     void speak(msg);
     return () => {
       stopSpeaking();
-      delete document.body.dataset.navLock;
+      document.body.removeAttribute('data-nav-lock');
       if (blockTimerRef.current) clearTimeout(blockTimerRef.current);
     };
   }, [playerName]);
@@ -129,12 +129,12 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
   // Lock global TV spatial navigation while actively driving a grabbed car
   useEffect(() => {
     if (grabbedId && !won && !showLevelModal) {
-      document.body.dataset.navLock = '1';
+      document.body.setAttribute('data-nav-lock', '1');
     } else {
-      delete document.body.dataset.navLock;
+      document.body.removeAttribute('data-nav-lock');
     }
     return () => {
-      delete document.body.dataset.navLock;
+      document.body.removeAttribute('data-nav-lock');
     };
   }, [grabbedId, won, showLevelModal]);
 
