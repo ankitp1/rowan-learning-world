@@ -55,9 +55,40 @@ export function loadCharacterAudio() {
     .catch(() => {});
 }
 
-// Pre-load audio manifests on startup
+// Pre-load audio manifests on startup & unlock iOS Safari speech/audio on first tap
 if (typeof window !== 'undefined') {
   setTimeout(() => loadCharacterAudio(), 100);
+
+  let iosUnlocked = false;
+  const unlockIOSAudio = () => {
+    if (iosUnlocked) return;
+    iosUnlocked = true;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        const ctx = new AC();
+        if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+          void ctx.resume();
+        }
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        if (typeof src.start === 'function') src.start(0);
+      }
+    } catch { /* ignore */ }
+    try {
+      if (synth && typeof SpeechSynthesisUtterance !== 'undefined') {
+        const silent = new SpeechSynthesisUtterance('');
+        silent.volume = 0;
+        synth.speak(silent);
+      }
+    } catch { /* ignore */ }
+    window.removeEventListener('touchstart', unlockIOSAudio, true);
+    window.removeEventListener('click', unlockIOSAudio, true);
+  };
+  window.addEventListener('touchstart', unlockIOSAudio, true);
+  window.addEventListener('click', unlockIOSAudio, true);
 }
 
 let activeThemeVoice: { pitch: number; rate: number; kokoroVoice?: string; voiceNamePattern?: string } = { pitch: 1.0, rate: 0.9 };
@@ -113,8 +144,11 @@ export function speak(text: string, opts: { rate?: number; pitch?: number; inter
     // 2. Standard Web Speech API (if supported and not on Android WebView stub)
     const isAndroidWebView = typeof navigator !== 'undefined' && /Android|CrKey|RowanAndroidTV/i.test(navigator.userAgent);
     if (synth && (!isAndroidWebView || (synth.getVoices()?.length ?? 0) > 0)) {
-      if (opts.interrupt !== false) synth.cancel();
+      if (opts.interrupt !== false && (synth.speaking || synth.pending)) {
+        try { synth.cancel(); } catch { /* ignore */ }
+      }
       const u = new SpeechSynthesisUtterance(clean);
+      u.lang = 'en-US';
       u.rate = finalRate;
       u.pitch = finalPitch;
       const v = pickVoice(opts.voiceNamePattern);
@@ -124,7 +158,11 @@ export function speak(text: string, opts: { rate?: number; pitch?: number; inter
       const guard = setTimeout(done, estMs + 250);
       u.onend = done;
       u.onerror = done;
-      synth.speak(u);
+      try {
+        synth.speak(u);
+      } catch {
+        done();
+      }
       return;
     }
 
@@ -145,7 +183,10 @@ export function speak(text: string, opts: { rate?: number; pitch?: number; inter
         const guard = setTimeout(done, Math.min(3500, estMs + 300));
         a.onended = done;
         a.onerror = done;
-        a.play().catch(done);
+        const playRes = a.play();
+        if (playRes && typeof playRes.catch === 'function') {
+          playRes.catch(done);
+        }
         return;
       } catch {
         return resolve();

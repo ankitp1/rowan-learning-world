@@ -1,3 +1,4 @@
+import { isLegacyDevice } from '../core/legacyDevice';
 import type { Vehicle } from './rushHourLogic';
 
 interface VehicleArtProps {
@@ -65,6 +66,101 @@ export function RushHourVehicleArt({
 
   const gradId = `vh-grad-${vehicle.id}-${vehicle.length}`;
   const glassId = `vh-glass-${vehicle.id}`;
+
+  // Lightweight HTML/CSS toy-car fallback for older browsers (e.g. iPad iOS 9.3.5 / WebKit 601)
+  // Avoids chained SVG drop-shadow GPU filters while still looking unmistakably like a car/truck!
+  if (isLegacyDevice()) {
+    const borderCol =
+      ringStroke !== 'none' ? ringStroke : vehicle.isTarget ? '#fef08a' : 'rgba(255,255,255,0.65)';
+    return (
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'relative',
+          width: '100%',
+          height: '100%',
+          borderRadius: vehicle.length === 3 ? '12px' : '18px',
+          background: vehicle.color,
+          border: `3px solid ${borderCol}`,
+          boxShadow: 'inset 0 4px 8px rgba(255,255,255,0.35), 0 4px 8px rgba(0,0,0,0.4)',
+          overflow: 'hidden',
+          boxSizing: 'border-box',
+        }}
+      >
+        {/* Windshield */}
+        <div
+          style={{
+            position: 'absolute',
+            top: isH ? '14%' : '14%',
+            bottom: isH ? '14%' : undefined,
+            left: isH ? '58%' : '16%',
+            right: isH ? undefined : '16%',
+            width: isH ? '22%' : undefined,
+            height: isH ? undefined : '20%',
+            background: '#bae6fd',
+            borderRadius: '6px',
+            border: '2px solid rgba(15,23,42,0.45)',
+          }}
+        />
+        {/* Racing stripes on the Red Escape Car */}
+        {vehicle.isTarget && (
+          <div
+            style={{
+              position: 'absolute',
+              top: '40%',
+              left: '8%',
+              right: '8%',
+              height: '20%',
+              borderTop: '3px solid rgba(255,255,255,0.85)',
+              borderBottom: '3px solid rgba(255,255,255,0.85)',
+            }}
+          />
+        )}
+        {/* Headlights */}
+        <div
+          style={{
+            position: 'absolute',
+            right: isH ? '3px' : '18%',
+            top: isH ? '16%' : '3px',
+            width: isH ? '6px' : '16%',
+            height: isH ? '18%' : '6px',
+            background: '#fef08a',
+            borderRadius: '3px',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            right: isH ? '3px' : undefined,
+            left: isH ? undefined : '18%',
+            bottom: isH ? '16%' : undefined,
+            top: isH ? undefined : '3px',
+            width: isH ? '6px' : '16%',
+            height: isH ? '18%' : '6px',
+            background: '#fef08a',
+            borderRadius: '3px',
+          }}
+        />
+        {/* Center icon badge */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            marginTop: '-12px',
+            marginLeft: '-12px',
+            width: '24px',
+            height: '24px',
+            lineHeight: '24px',
+            textAlign: 'center',
+            fontSize: '18px',
+          }}
+        >
+          {vehicle.icon}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <svg

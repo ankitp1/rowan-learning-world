@@ -1,5 +1,56 @@
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Component, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { getDB, getProfile, useDB } from './core/db';
+
+interface ErrorBoundaryState {
+  error: Error | null;
+}
+
+class AppErrorBoundary extends Component<
+  { resetKey: string; onBack: () => void; children: ReactNode },
+  ErrorBoundaryState
+> {
+  state: ErrorBoundaryState = { error: null };
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { error };
+  }
+
+  componentDidUpdate(prevProps: { resetKey: string }) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.error) {
+      this.setState({ error: null });
+    }
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="screen">
+          <div className="card" style={{ maxWidth: '480px', textAlign: 'center' }}>
+            <h2>Oops! This game needs a quick refresh</h2>
+            <p className="small">
+              {this.state.error.message || 'Could not load this activity.'}
+            </p>
+            <div className="row">
+              <button className="btn primary" onClick={() => window.location.reload()}>
+                🔄 Reload App
+              </button>
+              <button
+                className="btn"
+                onClick={() => {
+                  this.setState({ error: null });
+                  this.props.onBack();
+                }}
+              >
+                ⬅ Back
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 import { focusFirst, useBackHandler, useSpatialNav } from './core/nav';
 import { initTVOptimization } from './core/tv';
 import { appById } from './core/registry';
@@ -141,9 +192,11 @@ export default function App() {
   } else {
     const App = appById(route.appId)!.component;
     body = (
-      <Suspense fallback={<div className="screen"><h1>Loading…</h1></div>}>
-        <App key={route.appId} profile={profile} theme={theme} onExit={back} />
-      </Suspense>
+      <AppErrorBoundary resetKey={route.appId} onBack={back}>
+        <Suspense fallback={<div className="screen"><h1>Loading…</h1></div>}>
+          <App key={route.appId} profile={profile} theme={theme} onExit={back} />
+        </Suspense>
+      </AppErrorBoundary>
     );
   }
 
