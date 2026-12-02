@@ -684,3 +684,144 @@ html.legacy-device .tour-superpowers-grid > * {
 }
 html.legacy-device .passport-stamp-grid > * { width: 132px; margin: 6px; }
 html.legacy-device #rush-hour-board { width: 400px; height: 400px; }
+
+/* ============================================================================
+ * SYSTEMIC SAFARI 9.3.5 (WebKit 601) FULL-APP FALLBACKS
+ * Covers ALL 44 multi-layer var(--gloss)/var(--tile-grain) backgrounds,
+ * ALL 41 clamp()/min()/max() rules, and ALL 7 4-hex (#0002/#0001) rules.
+ * ============================================================================ */
+
+/* Multi-layer var(--gloss) / var(--tile-grain) solid & gradient fallbacks */
+html.legacy-device .bubble {
+  background: #ffffff !important;
+  color: #10323f !important;
+  border: 3px solid rgba(255, 255, 255, 0.92);
+}
+html.legacy-device .bubble.bubble-cheer {
+  background: #fff3b0 !important;
+  color: #10323f !important;
+}
+html.legacy-device .bubble-hint-btn {
+  background: #ffd166 !important;
+  color: #1d1500 !important;
+}
+html.legacy-device .choice {
+  background: #fff8e7 !important;
+  color: #10323f !important;
+}
+html.legacy-device .choice.right {
+  background: #8ee6a6 !important;
+  color: #064e3b !important;
+}
+html.legacy-device .trivia-choices .choice {
+  background: #fff8e7 !important;
+  color: #10323f !important;
+  font-size: 22px !important;
+}
+html.legacy-device .speak-btn {
+  background: rgba(15, 35, 55, 0.6) !important;
+  color: #ffffff !important;
+}
+html.legacy-device .speak-btn.big {
+  background: #ffb703 !important;
+  color: #1d1500 !important;
+}
+html.legacy-device .btn.clue {
+  background: #fff3b0 !important;
+  color: #10323f !important;
+}
+html.legacy-device .dpad button {
+  background: rgba(255, 255, 255, 0.35) !important;
+  color: #ffffff !important;
+}
+html.legacy-device .mc-back {
+  background: #ffb703 !important;
+  background: -webkit-linear-gradient(315deg, #ffb703, #e63946) !important;
+  background: linear-gradient(145deg, #ffb703, #e63946) !important;
+  color: #ffffff !important;
+  font-size: 36px !important;
+}
+html.legacy-device .mc-front {
+  background: #fff8e7 !important;
+  color: #10323f !important;
+}
+html.legacy-device .stage-card.on {
+  background: #ffb703 !important;
+  color: #1d1500 !important;
+}
+html.legacy-device .coach-badge,
+html.legacy-device .trivia-cat-pill {
+  background: #ffb703 !important;
+  color: #1d1500 !important;
+}
+html.legacy-device .voice-btn,
+html.legacy-device .trivia-speech-btn {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #10323f !important;
+}
+html.legacy-device .stepper-btn,
+html.legacy-device .stars-count,
+html.legacy-device .map-title,
+html.legacy-device .voice-indicator-chip {
+  background: rgba(15, 35, 55, 0.6) !important;
+  color: #ffffff !important;
+}
+html.legacy-device .hub-options-modal {
+  background: #ffffff !important;
+  color: #10323f !important;
+}
+html.legacy-device .option-tile {
+  background: #fdfbfa !important;
+  color: #10323f !important;
+}
+html.legacy-device .option-tile.grownups-tile {
+  background: #f0f4f8 !important;
+  color: #10323f !important;
+}
+
+/* Explicit pixel sizes for ALL clamp() / min() / max() rules */
+html.legacy-device .prompt { font-size: 40px !important; }
+html.legacy-device .piles { padding: 12px 14px !important; }
+html.legacy-device .piles .coins { font-size: 36px !important; }
+html.legacy-device .story-art { font-size: 96px !important; }
+html.legacy-device .story-text { font-size: 42px !important; }
+html.legacy-device .coach-star-hint { font-size: 34px !important; }
+html.legacy-device .ttt-cell span { font-size: 48px !important; }
+html.legacy-device .mc-emoji { font-size: 46px !important; }
+html.legacy-device .mc-letter { font-size: 38px !important; }
+html.legacy-device .mc-num { font-size: 44px !important; }
+html.legacy-device .mc-dots { font-size: 18px !important; }
+html.legacy-device .study-bar { width: 480px !important; max-width: 85vw; margin: 0 auto; }
+html.legacy-device .qtimer { width: 520px !important; max-width: 90vw; margin: 0 auto; }
+html.legacy-device .trivia-question,
+html.legacy-device .flag-question-text-wrap .trivia-question,
+html.legacy-device .complete-flag-question { font-size: 26px !important; }
+html.legacy-device .flag-stage-emoji { font-size: 56px !important; }
+html.legacy-device .passport-title,
+html.legacy-device .geo-question-text { font-size: 24px !important; }
+html.legacy-device .flag-box {
+  width: 520px !important;
+  height: 310px !important;
+  max-width: 86vw;
+  margin: 0 auto;
+}
+
+/* 4-hex (#0002 / #0001) fallbacks for Safari 9 */
+html.legacy-device .mini,
+html.legacy-device .keypad button {
+  border: 2px solid rgba(0, 0, 0, 0.14) !important;
+}
+html.legacy-device input,
+html.legacy-device select,
+html.legacy-device .keyval {
+  border: 3px solid rgba(0, 0, 0, 0.15) !important;
+}
+html.legacy-device .parent .topbar {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+html.legacy-device .parent .back {
+  background: rgba(0, 0, 0, 0.08) !important;
+}
+html.legacy-device table.skills td {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
+}

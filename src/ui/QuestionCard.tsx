@@ -343,13 +343,26 @@ export default function QuestionCard({ q, theme, profile, mode = 'practice', pro
       // b === 1: plural question (one, then lots). Otherwise a crowd of the same thing.
       return q.b === 1 ? (
         <div className="group-visual plural">
-          <div><span className="ce">{e}</span><small>one {q.word}</small></div>
+          <div><span className="ce"><WordPicture emoji={e} size={56} label={q.word} /></span><small>one {q.word}</small></div>
           <b>→</b>
-          <div><span className="ce">{e}{e}{e}</span><small>two or more</small></div>
+          <div>
+            <span className="ce">
+              <WordPicture emoji={e} size={48} label={q.word} />
+              <WordPicture emoji={e} size={48} label={q.word} />
+              <WordPicture emoji={e} size={48} label={q.word} />
+            </span>
+            <small>two or more</small>
+          </div>
         </div>
       ) : (
         <div className="group-visual crowd">
-          <span className="ce">{e}{e}{e}{e}{e}</span>
+          <span className="ce">
+            <WordPicture emoji={e} size={44} label={q.word} />
+            <WordPicture emoji={e} size={44} label={q.word} />
+            <WordPicture emoji={e} size={44} label={q.word} />
+            <WordPicture emoji={e} size={44} label={q.word} />
+            <WordPicture emoji={e} size={44} label={q.word} />
+          </span>
           <small>{q.word}</small>
         </div>
       );

@@ -5,6 +5,7 @@ import type { MiniAppProps, Theme } from '../core/types';
 import { Confetti } from '../ui/Art';
 import { GameShell, useStoredLevel } from '../ui/GameShell';
 import { Bubble } from '../ui/QuestionCard';
+import { WordPicture } from '../ui/WordPicture';
 import { makeRound, roundSpec } from './missing';
 
 const ROUNDS = 5;
@@ -107,9 +108,9 @@ function Game({ level, theme, childName, onWin, onNext, onExit }: { level: numbe
           const hidden = phase === 'cover';
           if (it === null) {
             const got = found[fillIdx++];
-            return <span key={i} className={`mitem blank${got ? ' got' : ''}`}>{got ?? '❓'}</span>;
+            return <span key={i} className={`mitem blank${got ? ' got' : ''}`}>{got ? <WordPicture emoji={got} size={56} /> : '❓'}</span>;
           }
-          return <span key={i} className={`mitem${hidden ? ' hide' : ''}`}>{hidden ? '' : it}</span>;
+          return <span key={i} className={`mitem${hidden ? ' hide' : ''}`}>{hidden ? '' : <WordPicture emoji={it} size={56} />}</span>;
         })}
       </div>
       {phase === 'study' && <button className="btn primary" data-autofocus onClick={endStudy}>I remember! 👍</button>}

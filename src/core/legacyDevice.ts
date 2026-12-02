@@ -152,7 +152,7 @@ export function initLegacySupportIfNeeded() {
     const link = document.createElement('link');
     link.id = 'rlw-legacy-css';
     link.rel = 'stylesheet';
-    link.href = './legacy.css?v=5';
+    link.href = './legacy.css?v=6';
     document.head.appendChild(link);
   }
 }

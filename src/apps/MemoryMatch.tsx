@@ -5,6 +5,7 @@ import { sfx, speak, speakSound, stopSpeaking } from '../core/speech';
 import type { MiniAppProps, Theme } from '../core/types';
 import { Collectible, Confetti } from '../ui/Art';
 import { GameShell } from '../ui/GameShell';
+import { WordPicture } from '../ui/WordPicture';
 import { gridFor, isMatch, makeDeck, type Card, type Mode } from './memory';
 
 const MODES: { mode: Mode; icon: string; title: string; blurb: string }[] = [
@@ -21,7 +22,7 @@ const MODES: { mode: Mode; icon: string; title: string; blurb: string }[] = [
 ];
 
 function Face({ c, theme }: { c: Card; theme: Theme }) {
-  if (c.kind === 'emoji') return <span className="mc-emoji">{c.value}</span>;
+  if (c.kind === 'emoji') return <span className="mc-emoji"><WordPicture emoji={String(c.value)} size={54} /></span>;
   if (c.kind === 'letter') return <span className="mc-letter">{String(c.value).toUpperCase()}{c.value}</span>;
   if (c.kind === 'number') return <span className="mc-num">{c.value}</span>;
   return <span className="mc-dots">{Array.from({ length: Number(c.value) }, (_, i) => <Collectible key={i} themeId={theme.id} />)}</span>;

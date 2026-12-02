@@ -247,6 +247,51 @@ const LEGACY_SVG_MAP: Record<string, () => ReactElement> = {
       <line x1="50" y1="50" x2="50" y2="86" stroke="#0284c7" strokeWidth="2.5" />
     </g>
   ),
+  // 🪿 goose
+  '🪿': () => (
+    <g>
+      <ellipse cx="56" cy="68" rx="28" ry="18" fill="#ffffff" stroke="#94a3b8" strokeWidth="3" />
+      <path d="M36 64 C30 46 30 28 38 22 C44 18 50 22 48 30 C44 40 46 54 50 62" fill="#ffffff" stroke="#94a3b8" strokeWidth="3" />
+      <polygon points="34,24 18,28 34,32" fill="#f97316" stroke="#c2410c" strokeWidth="2" />
+      <circle cx="40" cy="25" r="2.5" fill="#0f172a" />
+    </g>
+  ),
+  // 🦉 owl
+  '🦉': () => (
+    <g>
+      <ellipse cx="50" cy="56" rx="30" ry="32" fill="#a855f7" stroke="#6b21a8" strokeWidth="3" />
+      <circle cx="38" cy="48" r="11" fill="#ffffff" stroke="#6b21a8" strokeWidth="2.5" />
+      <circle cx="62" cy="48" r="11" fill="#ffffff" stroke="#6b21a8" strokeWidth="2.5" />
+      <circle cx="38" cy="48" r="5" fill="#1e293b" />
+      <circle cx="62" cy="48" r="5" fill="#1e293b" />
+      <polygon points="44,58 56,58 50,68" fill="#f59e0b" />
+    </g>
+  ),
+  // 🦶 foot
+  '🦶': () => (
+    <g>
+      <path d="M34 22 C34 12 64 12 64 30 C64 50 58 64 58 76 C58 86 40 88 36 78 C32 66 34 42 34 22 Z" fill="#fdba74" stroke="#9a3412" strokeWidth="3" />
+      <circle cx="36" cy="18" r="6" fill="#fdba74" stroke="#9a3412" strokeWidth="2" />
+      <circle cx="48" cy="15" r="5" fill="#fdba74" stroke="#9a3412" strokeWidth="2" />
+      <circle cx="58" cy="18" r="4.5" fill="#fdba74" stroke="#9a3412" strokeWidth="2" />
+    </g>
+  ),
+  // 🦷 tooth
+  '🦷': () => (
+    <g>
+      <path d="M24 36 C24 18 42 18 50 26 C58 18 76 18 76 36 C76 54 68 84 60 84 C54 84 54 66 50 66 C46 66 46 84 40 84 C32 84 24 54 24 36 Z" fill="#ffffff" stroke="#94a3b8" strokeWidth="3.5" strokeLinejoin="round" />
+    </g>
+  ),
+  // 🦌 deer
+  '🦌': () => (
+    <g>
+      <path d="M32 34 L22 14 M26 22 L16 20 M68 34 L78 14 M74 22 L84 20" stroke="#78350f" strokeWidth="4" strokeLinecap="round" />
+      <ellipse cx="50" cy="56" rx="22" ry="26" fill="#b45309" stroke="#78350f" strokeWidth="3" />
+      <circle cx="41" cy="50" r="3.5" fill="#1e293b" />
+      <circle cx="59" cy="50" r="3.5" fill="#1e293b" />
+      <ellipse cx="50" cy="68" rx="7" ry="5" fill="#1e293b" />
+    </g>
+  ),
 };
 
 export function WordPicture({
