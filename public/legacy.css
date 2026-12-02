@@ -1,22 +1,65 @@
 /**
- * Loaded ONLY when `isLegacyDevice()` detects an older browser like iPad iOS 9.3.5 (Safari 9).
- * Modern devices never load this stylesheet.
+ * Loaded ONLY when `isLegacyDevice()` detects an older browser like iPad iOS 9.3.5 (Safari 9 / WebKit 601).
+ * Modern devices (phones, laptops, Chromecast/TV) NEVER load this stylesheet.
  *
- * Provides Flexbox fallbacks for CSS Grid, explicit top/right/bottom/left for `inset: 0`,
- * explicit pixel sizes for `clamp()` / `aspect-ratio` / `100dvh`, and margins for flex `gap`.
+ * Addresses every major Safari 9.3.5 (WebKit 601) CSS incompatibility:
+ * 1. `<button>` elements CANNOT be flex containers in WebKit 601 (WebKit Bug #136041) -> use block/inline-block layouts.
+ * 2. Multi-layer `background: var(--gloss), var(--card)` shorthands fail in WebKit 601 -> explicit solid/gradient backgrounds.
+ * 3. Flexbox `gap`, `display: grid`, `inset: 0`, `100dvh`, `clamp()`, `min()`, `aspect-ratio` are unsupported -> explicit fallbacks.
+ * 4. Unsized `<svg viewBox="...">` inside flex/button containers can expand wildly -> explicit pixel/100% bounds.
  */
 
+/* ---------- Root, App Shell & Scenery ---------- */
+html.legacy-device,
+html.legacy-device body,
+html.legacy-device #root {
+  height: auto !important;
+  min-height: 100% !important;
+  margin: 0;
+  padding: 0;
+  background: #0e4d64;
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
 html.legacy-device .app {
+  display: block;
   min-height: 100vh;
+  height: auto;
+  position: relative;
   background: #0e4d64;
   background: -webkit-linear-gradient(290deg, #0e4d64, #1b8aa6);
   background: linear-gradient(160deg, #0e4d64, #1b8aa6);
+  color: #ffffff;
+  overflow-x: hidden;
 }
+
 html.legacy-device .app.light {
-  background: #f3f1ea;
-  color: #10323f;
+  background: #f3f1ea !important;
+  color: #10323f !important;
 }
-html.legacy-device .scenery,
+
+html.legacy-device .scenery {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+
+html.legacy-device .scenery svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 html.legacy-device .scenery::after,
 html.legacy-device .overlay,
 html.legacy-device .confetti,
@@ -28,243 +71,408 @@ html.legacy-device .coin.gone::after {
   bottom: 0;
   left: 0;
 }
+
 html.legacy-device .hold-btn .bar {
   top: 0;
   bottom: 0;
   left: 0;
 }
+
 html.legacy-device .screen {
+  display: block !important;
   min-height: 100vh;
+  height: auto;
+  padding: 16px 20px 36px;
+  text-align: center;
+  position: relative;
+  z-index: 1;
 }
-html.legacy-device h1 { font-size: 40px; }
-html.legacy-device h2 { font-size: 26px; }
-html.legacy-device .big-emoji { font-size: 100px; }
-html.legacy-device .map-title { font-size: 36px; }
-html.legacy-device .mission-btn { font-size: 32px; background: #ffb703; }
-html.legacy-device .btn { background: #ffffff; color: #10323f; margin: 6px; }
-html.legacy-device .btn.primary { background: #ffb703; color: #1d1500; }
-html.legacy-device .profile-btn { background: #fff8e7; color: #10323f; margin: 10px; }
-html.legacy-device .card { background: #fff8e7; color: #10323f; }
-html.legacy-device .choice { background: #fff8e7; color: #10323f; margin: 8px; }
-html.legacy-device .helper-btn { background: #ffb703; color: #1d1500; }
-html.legacy-device .tile { background: #d49452; color: #4a2a0c; margin: 6px; }
-html.legacy-device .slot.filled { background: #d49452; color: #4a2a0c; }
+
+html.legacy-device .screen > * {
+  margin-bottom: 14px;
+}
+
+/* ---------- Typography (no clamp() on Safari 9) ---------- */
+html.legacy-device h1 { font-size: 38px; line-height: 1.2; margin: 8px 0 14px; }
+html.legacy-device h2 { font-size: 24px; line-height: 1.25; }
+html.legacy-device .big-emoji { font-size: 96px; }
+html.legacy-device .map-title { font-size: 32px; }
+html.legacy-device .picture { font-size: 112px; }
+
+/* ---------- Row & Topbar ---------- */
+html.legacy-device .row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  -webkit-justify-content: center;
+  justify-content: center;
+  -webkit-align-items: center;
+  align-items: center;
+}
+
+html.legacy-device .row > * {
+  margin: 4px 6px;
+}
+
+html.legacy-device .topbar {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto 14px;
+  background: rgba(15, 35, 55, 0.55) !important;
+  border: 3px solid rgba(255, 255, 255, 0.45);
+  border-radius: 28px;
+  padding: 8px 14px;
+  color: #ffffff;
+}
+
+html.legacy-device .topbar > * {
+  margin: 4px 6px;
+}
+
+html.legacy-device .back {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 18px;
+  padding: 6px 14px;
+}
+
+/* ---------- Buttons, Chips & Cards (solid fallbacks for var(--gloss)) ---------- */
+html.legacy-device .btn {
+  display: inline-block;
+  vertical-align: middle;
+  background: #ffffff !important;
+  color: #10323f !important;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 24px;
+  padding: 10px 22px;
+  margin: 5px;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22);
+}
+
+html.legacy-device .btn.primary {
+  background: #ffb703 !important;
+  color: #1d1500 !important;
+}
+
+html.legacy-device .chip-btn {
+  display: inline-block !important;
+  vertical-align: middle;
+  background: rgba(15, 35, 55, 0.62) !important;
+  color: #ffffff !important;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 28px;
+  padding: 8px 16px;
+  margin: 4px;
+  line-height: 1.25;
+}
+
+html.legacy-device .chip-btn > span {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 3px;
+}
+
+html.legacy-device .chip-btn.stars-chip {
+  background: #ffd166 !important;
+  color: #3d2600 !important;
+  border-color: #ffffff !important;
+}
+
+html.legacy-device .icon-btn {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #10323f !important;
+  margin: 4px;
+}
+
+html.legacy-device .card {
+  display: block;
+  margin: 0 auto;
+  background: #fff8e7 !important;
+  color: #10323f !important;
+  border: 4px solid #ffffff;
+  border-radius: 28px;
+  padding: 22px 24px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+html.legacy-device .card > * {
+  margin-bottom: 12px;
+}
+
+html.legacy-device .choice {
+  display: inline-block;
+  background: #fff8e7 !important;
+  color: #10323f !important;
+  margin: 8px;
+}
+
+html.legacy-device .helper-btn {
+  background: #ffb703 !important;
+  color: #1d1500 !important;
+}
+
+html.legacy-device .option-tile {
+  background: #ffffff;
+  color: #10323f;
+  margin: 4px;
+}
+
+html.legacy-device .tile { background: #d49452 !important; color: #4a2a0c !important; margin: 6px; }
+html.legacy-device .slot.filled { background: #d49452 !important; color: #4a2a0c !important; }
 html.legacy-device .slot { margin: 6px; }
 html.legacy-device .word { margin: 4px 8px; }
+html.legacy-device .mission-btn { font-size: 30px; background: #ffb703 !important; color: #1d1500 !important; }
+html.legacy-device .grownups {
+  display: inline-block;
+  margin-top: 24px;
+  background: rgba(15, 35, 55, 0.6) !important;
+  color: #ffffff !important;
+}
 
-/* Flexbox fallbacks for CSS Grid on Safari 9 */
-html.legacy-device .islands {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  -webkit-justify-content: center;
-  justify-content: center;
+/* ---------- Who's Playing Profile Picker (Safari 9 safe <button> blocks) ---------- */
+html.legacy-device .profiles {
+  display: block;
+  text-align: center;
+  max-width: 900px;
+  margin: 18px auto;
 }
-html.legacy-device .island {
-  width: 180px;
-  margin: 8px;
-}
-html.legacy-device .i-name {
-  background: #fff8e7;
-  color: #10323f;
-}
-html.legacy-device .app-cards {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  -webkit-justify-content: center;
-  justify-content: center;
-}
-html.legacy-device .app-card {
-  width: 260px;
+
+html.legacy-device .profile-btn {
+  display: inline-block !important;
+  vertical-align: top;
+  width: 186px;
+  height: 208px;
+  padding: 22px 12px;
   margin: 10px;
-  background: #fff8e7;
-  color: #10323f;
+  text-align: center;
+  background: #fff8e7 !important;
+  color: #10323f !important;
+  border: 4px solid #ffffff;
+  border-radius: 32px;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.22);
 }
-html.legacy-device .stickers {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  -webkit-justify-content: center;
-  justify-content: center;
+
+html.legacy-device .profile-btn > span {
+  display: block;
+  text-align: center;
 }
-html.legacy-device .sticker {
-  margin: 6px;
-}
-html.legacy-device .coins {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  max-width: 320px;
-  font-size: 44px;
-}
-html.legacy-device .coin {
-  width: 56px;
-  margin: 4px;
-}
-html.legacy-device .tenframe {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  width: 360px;
-}
-html.legacy-device .tenframe .cell {
-  width: 64px;
-  margin: 3px;
-}
-html.legacy-device .ttt-grid {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  width: 360px;
-  height: 360px;
-}
-html.legacy-device .ttt-cell {
-  width: 104px;
-  height: 104px;
-  margin: 4px;
-  padding: 0;
-  line-height: 1;
-  overflow: hidden;
-  font-size: 56px;
-  background: #fff8e7;
-}
-html.legacy-device .code-history {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  -webkit-justify-content: center;
-  justify-content: center;
-  max-width: 860px;
-}
-html.legacy-device .code-history .code-row {
-  width: 260px;
-  margin: 4px;
-}
-html.legacy-device .stage-grid {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-}
-html.legacy-device .stage-card {
-  width: 210px;
-  margin: 4px;
-}
-html.legacy-device .keypad {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  width: 264px;
-}
-html.legacy-device .keyval {
-  width: 100%;
+
+html.legacy-device .profile-btn .avatar {
+  font-size: 76px;
+  line-height: 1.15;
   margin-bottom: 8px;
 }
-html.legacy-device .keypad button {
-  width: 78px;
-  margin: 4px;
-  background: #fff;
-}
-html.legacy-device .keypad .ok {
-  background: #ffb703;
-}
-html.legacy-device .mgrid {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  -webkit-justify-content: center;
-  justify-content: center;
-  max-width: 680px;
-}
-html.legacy-device .mcard {
-  width: 110px;
-  height: 136px;
-  margin: 6px;
-}
-html.legacy-device .echo-pads {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  -webkit-justify-content: center;
-  justify-content: center;
-  width: 440px;
-}
-html.legacy-device .echo-pad {
-  width: 180px;
-  height: 180px;
-  margin: 8px;
-  font-size: 48px;
-}
-html.legacy-device .maze-svg {
-  width: 420px;
-  height: 420px;
-}
-html.legacy-device .dpad {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  width: 252px;
-}
-html.legacy-device .dpad button {
-  width: 78px;
-  height: 78px;
-  margin: 3px;
-}
-html.legacy-device .mitem {
-  width: 82px;
-  height: 82px;
-  font-size: 46px;
-  margin: 6px;
-  background: #fff8e7;
-}
-html.legacy-device .plank {
-  width: 44px;
-  margin: 2px;
-}
-html.legacy-device .hpeg {
-  height: 320px;
-  margin: 0 8px;
+
+/* ---------- Hub Screen (Header, Mission Cards, 5 Islands) ---------- */
+html.legacy-device .hub-top {
+  display: block !important;
+  overflow: hidden;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto 14px;
+  padding: 4px 0;
 }
 
-/* Additional iOS 9.3.5 Safari Flexbox + Margin Fallbacks for Hub, Profile Form & Newer Games */
-html.legacy-device .hub-hero-row {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  -webkit-justify-content: center;
-  justify-content: center;
+html.legacy-device .hub-top-group.left {
+  float: left;
+  display: block;
 }
-html.legacy-device .hub-mission-card {
-  margin: 6px;
-  background: #fffdf7;
-  color: #10323f;
+
+html.legacy-device .hub-top-group.right {
+  float: right;
+  display: block;
 }
-html.legacy-device .hub-islands-row {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  -webkit-justify-content: center;
-  justify-content: center;
+
+html.legacy-device .hub-grid-layout {
+  display: block !important;
   width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
 }
+
+html.legacy-device .hub-hero-row {
+  display: block !important;
+  width: 100%;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+html.legacy-device .hub-mission-card {
+  display: block !important;
+  width: 100% !important;
+  max-width: 940px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 auto 12px !important;
+  padding: 16px 20px !important;
+  text-align: left !important;
+  overflow: hidden;
+  background: #fffdf7 !important;
+  color: #10323f !important;
+  border: 4px solid #ffffff !important;
+  border-radius: 28px !important;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.2) !important;
+}
+
+html.legacy-device .hub-mission-card.mission-secondary-card {
+  display: inline-block !important;
+  vertical-align: top;
+  width: 46% !important;
+  max-width: 458px !important;
+  margin: 6px !important;
+}
+
+html.legacy-device .hub-mission-card .mission-art-box {
+  float: left;
+  margin-right: 16px;
+  width: 72px !important;
+  height: 72px !important;
+  line-height: 72px;
+  text-align: center;
+  background: #f1f5f9;
+  border-radius: 20px;
+}
+
+html.legacy-device .hub-mission-card .mission-details {
+  display: block;
+  overflow: hidden;
+}
+
+html.legacy-device .hub-mission-card .mission-play-prompt {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+html.legacy-device .hub-islands-row {
+  display: block !important;
+  width: 100%;
+  text-align: center;
+  margin-top: 8px;
+}
+
 html.legacy-device .hub-island-tile {
-  width: 176px;
+  display: inline-block !important;
+  vertical-align: top;
+  width: 176px !important;
+  min-width: 160px !important;
+  height: 238px !important;
+  margin: 8px !important;
+  padding: 14px 10px !important;
+  text-align: center !important;
+  background: #fff8e7 !important;
+  color: #10323f !important;
+  border: 4px solid #ffffff !important;
+  border-radius: 28px !important;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.22) !important;
+}
+
+html.legacy-device .hub-island-tile > span,
+html.legacy-device .hub-island-tile > div {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+
+html.legacy-device .hub-island-tile .tile-art-wrap {
+  position: relative;
+  height: 112px !important;
+  margin: 6px auto !important;
+  overflow: hidden;
+}
+
+html.legacy-device .hub-island-tile .tile-art-wrap .island-base {
+  position: relative !important;
+  display: block !important;
+  width: 132px !important;
+  height: 84px !important;
+  margin: 22px auto 0 !important;
+}
+
+html.legacy-device .hub-island-tile .tile-art-wrap .tile-emoji {
+  position: absolute !important;
+  top: 6px;
+  left: 0;
+  right: 0;
+  font-size: 46px !important;
+  line-height: 1 !important;
+  z-index: 2;
+}
+
+html.legacy-device .hub-island-tile .tile-title {
+  font-size: 18px !important;
+  font-weight: 800;
+  color: #10323f;
+  margin-top: 4px;
+}
+
+/* ---------- Island Menu & App Cards ---------- */
+html.legacy-device .islands {
+  display: block;
+  text-align: center;
+}
+
+html.legacy-device .island {
+  display: inline-block;
+  vertical-align: top;
+  width: 180px;
   margin: 8px;
 }
+
+html.legacy-device .i-name {
+  background: #fff8e7 !important;
+  color: #10323f !important;
+}
+
+html.legacy-device .app-cards {
+  display: block !important;
+  text-align: center;
+  width: 100%;
+  max-width: 980px;
+  margin: 12px auto 0;
+}
+
+html.legacy-device .app-card {
+  display: inline-block !important;
+  vertical-align: top;
+  width: 220px !important;
+  min-height: 168px;
+  margin: 8px !important;
+  padding: 16px 14px !important;
+  text-align: center !important;
+  background: #fff8e7 !important;
+  color: #10323f !important;
+  border: 4px solid #ffffff !important;
+  border-radius: 26px !important;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.22) !important;
+}
+
+html.legacy-device .app-card > * {
+  display: block;
+  text-align: center;
+  margin: 4px auto;
+}
+
+/* ---------- Flexbox / Inline-Block Fallbacks for CSS Grid ---------- */
+html.legacy-device .stickers,
+html.legacy-device .coins,
+html.legacy-device .tenframe,
+html.legacy-device .ttt-grid,
+html.legacy-device .code-history,
+html.legacy-device .stage-grid,
+html.legacy-device .keypad,
+html.legacy-device .mgrid,
+html.legacy-device .echo-pads,
+html.legacy-device .dpad,
 html.legacy-device .theme-pick-grid,
 html.legacy-device .theme-grid,
 html.legacy-device .setup-grid,
@@ -285,18 +493,43 @@ html.legacy-device .voyage-free-grid {
   -webkit-justify-content: center;
   justify-content: center;
 }
-html.legacy-device .theme-card-mini {
-  width: 210px;
-  margin: 5px;
+
+html.legacy-device .sticker { margin: 6px; }
+html.legacy-device .coins { max-width: 320px; font-size: 44px; margin: 0 auto; }
+html.legacy-device .coin { width: 56px; margin: 4px; }
+html.legacy-device .tenframe { width: 360px; margin: 0 auto; }
+html.legacy-device .tenframe .cell { width: 64px; margin: 3px; }
+html.legacy-device .ttt-grid { width: 360px; height: 360px; margin: 0 auto; }
+html.legacy-device .ttt-cell {
+  width: 104px;
+  height: 104px;
+  margin: 4px;
+  padding: 0;
+  line-height: 104px;
+  overflow: hidden;
+  font-size: 56px;
+  background: #fff8e7 !important;
 }
-html.legacy-device .theme-card {
-  width: 220px;
-  margin: 6px;
-}
-html.legacy-device .player-setup-box {
-  width: 280px;
-  margin: 6px;
-}
+html.legacy-device .code-history { max-width: 860px; margin: 0 auto; }
+html.legacy-device .code-history .code-row { width: 260px; margin: 4px; }
+html.legacy-device .stage-card { width: 210px; margin: 4px; }
+html.legacy-device .keypad { width: 264px; margin: 0 auto; }
+html.legacy-device .keyval { width: 100%; margin-bottom: 8px; }
+html.legacy-device .keypad button { width: 78px; margin: 4px; background: #ffffff !important; }
+html.legacy-device .keypad .ok { background: #ffb703 !important; }
+html.legacy-device .mgrid { max-width: 680px; margin: 0 auto; }
+html.legacy-device .mcard { width: 110px; height: 136px; margin: 6px; }
+html.legacy-device .echo-pads { width: 440px; margin: 0 auto; }
+html.legacy-device .echo-pad { width: 180px; height: 180px; margin: 8px; font-size: 48px; }
+html.legacy-device .maze-svg { width: 420px; height: 420px; }
+html.legacy-device .dpad { width: 252px; margin: 0 auto; }
+html.legacy-device .dpad button { width: 78px; height: 78px; margin: 3px; }
+html.legacy-device .mitem { width: 82px; height: 82px; font-size: 46px; margin: 6px; background: #fff8e7 !important; }
+html.legacy-device .plank { width: 44px; margin: 2px; }
+html.legacy-device .hpeg { height: 320px; margin: 0 8px; }
+html.legacy-device .theme-card-mini { display: inline-block !important; width: 210px; margin: 5px; text-align: left; }
+html.legacy-device .theme-card { display: inline-block !important; width: 220px; margin: 6px; }
+html.legacy-device .player-setup-box { width: 280px; margin: 6px; }
 html.legacy-device .trivia-choices > *,
 html.legacy-device .destination-grid > *,
 html.legacy-device .complete-flag-choices-grid > *,
@@ -313,19 +546,5 @@ html.legacy-device .tour-superpowers-grid > * {
   min-width: 180px;
   margin: 6px;
 }
-html.legacy-device .passport-stamp-grid > * {
-  width: 132px;
-  margin: 6px;
-}
-html.legacy-device .option-tile {
-  background: #ffffff;
-  color: #10323f;
-  margin: 4px;
-}
-html.legacy-device .chip-btn {
-  margin: 3px;
-}
-html.legacy-device #rush-hour-board {
-  width: 400px;
-  height: 400px;
-}
+html.legacy-device .passport-stamp-grid > * { width: 132px; margin: 6px; }
+html.legacy-device #rush-hour-board { width: 400px; height: 400px; }
