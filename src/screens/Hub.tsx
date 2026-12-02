@@ -7,6 +7,7 @@ import { THEMES, themeById } from '../core/themes';
 import type { MiniApp, Profile, Subject, Theme } from '../core/types';
 import { isVoiceSupported, toggleVoiceListening, useVoice } from '../core/voice';
 import { isLegacyDevice } from '../core/legacyDevice';
+import { useOfflineMode } from '../core/offline';
 import { focusFirst, useBackHandler } from '../core/nav';
 import { getTodayRoutine, isVoyageUnlocked, unlockVoyageToday, type DayRoutine } from '../core/voyage';
 import { getTodayQuest, isQuestDoneToday } from '../core/realWorldQuests';
@@ -15,6 +16,7 @@ import { AgeOnboardingModal } from '../ui/AgeOnboarding';
 import { HelperAvatar, IslandBase, MapTrail } from '../ui/Art';
 import { ErrorLogModal } from '../ui/ErrorLogModal';
 import { HubOptionsModal } from '../ui/HubOptionsModal';
+import { OfflineTravelModal } from '../ui/OfflineTravelModal';
 import { ThemePickerModal } from '../ui/ThemePicker';
 import { WelcomeTourModal } from '../ui/WelcomeTour';
 import Gate from './parent/Gate';
@@ -94,7 +96,9 @@ export default function Hub({
   const [lockedModal, setLockedModal] = useState(false);
   const [showAdultGate, setShowAdultGate] = useState(false);
   const [showQuestModal, setShowQuestModal] = useState(false);
+  const [showOfflineModal, setShowOfflineModal] = useState(false);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const offlineMode = useOfflineMode();
   const routine = useMemo(() => getTodayRoutine(), []);
   const todayQuest = useMemo(() => getTodayQuest(), []);
   const [unlocked, setUnlocked] = useState(() => isVoyageUnlocked(profile.id));
@@ -212,6 +216,16 @@ export default function Hub({
         </div>
 
         <div className="hub-top-group right">
+          {offlineMode && (
+            <button
+              className="chip-btn"
+              onClick={() => setShowOfflineModal(true)}
+              aria-label="Offline travel mode active"
+              style={{ background: '#facc15', color: '#0f172a', borderColor: '#ffffff' }}
+            >
+              ✈️ Offline
+            </button>
+          )}
           {!isLegacyDevice() && isVoiceSupported() && (
             <button
               className={`chip-btn icon-chip voice-top${voice.status === 'listening' ? ' listening' : ''}`}
@@ -460,11 +474,13 @@ export default function Hub({
           onOpenTour={isLegacyDevice() ? undefined : () => setShowTour(true)}
           onOpenQuest={isLegacyDevice() ? () => setShowQuestModal(true) : undefined}
           onStartMission={isLegacyDevice() ? onMission : undefined}
+          onOpenOffline={() => setShowOfflineModal(true)}
           onOpenDiagnostics={() => setShowDiagnostics(true)}
           onOpenGrownUps={onGrownUps}
           onClose={() => setShowOptions(false)}
         />
       )}
+      {showOfflineModal && <OfflineTravelModal onClose={() => setShowOfflineModal(false)} />}
       {showDiagnostics && <ErrorLogModal onClose={() => setShowDiagnostics(false)} />}
       {showThemePicker && (
         <ThemePickerModal

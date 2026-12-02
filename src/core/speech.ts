@@ -9,6 +9,7 @@
  */
 import { SOUND_TEXT } from '../content/phonics';
 import { isLegacyDevice } from './legacyDevice';
+import { isOfflineMode } from './offline';
 import type { Theme } from './types';
 
 interface AndroidTTSBridge {
@@ -169,8 +170,8 @@ export function speak(text: string, opts: { rate?: number; pitch?: number; inter
       return;
     }
 
-    // 3. HTML5 Audio TTS fallback for WebViews where Web Speech API is missing
-    if (typeof Audio !== 'undefined') {
+    // 3. HTML5 Audio TTS fallback for WebViews where Web Speech API is missing (only when online)
+    if (typeof Audio !== 'undefined' && !isOfflineMode() && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
       try {
         if (opts.interrupt !== false && activeAudio) {
           activeAudio.pause();

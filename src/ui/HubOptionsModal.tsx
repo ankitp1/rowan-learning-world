@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { getErrorLogs } from '../core/errorLog';
+import { useOfflineMode } from '../core/offline';
 import type { Theme } from '../core/types';
 import { focusFirst, useBackHandler } from '../core/nav';
 
@@ -13,6 +14,7 @@ export function HubOptionsModal({
   onOpenTour,
   onOpenQuest,
   onStartMission,
+  onOpenOffline,
   onOpenDiagnostics,
   onOpenGrownUps,
   onClose,
@@ -26,11 +28,13 @@ export function HubOptionsModal({
   onOpenTour?: () => void;
   onOpenQuest?: () => void;
   onStartMission?: () => void;
+  onOpenOffline?: () => void;
   onOpenDiagnostics?: () => void;
   onOpenGrownUps: () => void;
   onClose: () => void;
 }) {
   const errorCount = getErrorLogs().length;
+  const offline = useOfflineMode();
   const handleClose = () => {
     onClose();
     setTimeout(() => {
@@ -146,6 +150,23 @@ export function HubOptionsModal({
               <div className="tile-text">
                 <b>Start a Mission</b>
                 <small>5 quick activities &amp; a sticker chest</small>
+              </div>
+              <span className="tile-arrow">➔</span>
+            </button>
+          )}
+
+          {onOpenOffline && (
+            <button
+              className="option-tile"
+              onClick={() => { onClose(); onOpenOffline(); }}
+              aria-label="Offline and flight travel mode"
+            >
+              <span className="tile-icon">✈️</span>
+              <div className="tile-text">
+                <b>Offline &amp; Flight Mode</b>
+                <small>
+                  {offline ? 'Offline Mode ON · Playing locally' : 'Download all games for no-Wi-Fi travel'}
+                </small>
               </div>
               <span className="tile-arrow">➔</span>
             </button>

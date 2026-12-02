@@ -3,6 +3,7 @@ import type { Firestore, Unsubscribe } from 'firebase/firestore';
 import { applyMergedDB, getDB, getDeviceId, onLocalMutation, sanitizeProfiles, todayKey, uid, type DB } from './db';
 import { DAY, applyAttempt, blankState } from './engine';
 import { isLegacyDevice } from './legacyDevice';
+import { isOfflineMode } from './offline';
 import type { Attempt, Profile, SkillState, Subject } from './types';
 
 export const FIREBASE_CONFIG = {
@@ -361,6 +362,10 @@ async function getFirestoreSDK(): Promise<LoadedFirestore | null> {
 }
 
 export async function pushNow(): Promise<void> {
+  if (isOfflineMode()) {
+    setStatus({ state: 'offline', error: undefined });
+    return;
+  }
   const code = status.code;
   if (code.length < 8) return;
   if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
@@ -400,6 +405,10 @@ function schedulePush(delayMs = 600) {
 }
 
 export async function pullAndMergeNow(): Promise<void> {
+  if (isOfflineMode()) {
+    setStatus({ state: 'offline', error: undefined });
+    return;
+  }
   const code = status.code;
   if (code.length < 8) return;
   setStatus({ state: 'syncing', error: undefined });
@@ -462,9 +471,9 @@ async function connectSync(code = status.code) {
 
   // On legacy devices (e.g. iOS 9.3.5 Safari), use lightweight XHR REST sync + periodic polling
   if (isLegacyDevice()) {
-    void pullAndMergeNow();
+    if (!isOfflineMode()) void pullAndMergeNow();
     legacyPollTimer = setInterval(() => {
-      if (!document.hidden && navigator.onLine) void pullAndMergeNow();
+      if (!isOfflineMode() && !document.hidden && navigator.onLine) void pullAndMergeNow();
     }, 10_000);
     return;
   }
