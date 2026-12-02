@@ -5,6 +5,7 @@ import { sfx, soundOut, speak, speakSound, speakThemePraise, stopSpeaking } from
 import type { MiniAppProps, Question } from '../core/types';
 import { Bubble, HelperButton, MAX_HINTS } from '../ui/QuestionCard';
 import Round, { type RoundApi } from '../ui/Round';
+import { WordPicture } from '../ui/WordPicture';
 
 const SWAP: Record<string, string> = {
   b: 'd', d: 'b', p: 'q', q: 'p', m: 'w', w: 'm', n: 'u', u: 'n', e: 'i', i: 'e', a: 'o', o: 'a',
@@ -215,7 +216,9 @@ function Board({ r, props }: { r: RoundApi; props: MiniAppProps }) {
   return (
     <div className="builder">
       <Bubble theme={theme} text={bubble || 'Build the word to match the picture!'} />
-      <div className="picture" aria-label="picture of the word">{q.emoji}</div>
+      <div className="picture" aria-label="picture of the word">
+        <WordPicture emoji={q.emoji} size={116} label={q.word ? `picture of ${q.word}` : 'picture of the word'} />
+      </div>
       <div className="chest" data-chest>
         <span className="chest-emoji">{theme.container.emoji}</span>
         <div className="slots">

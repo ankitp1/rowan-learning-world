@@ -6,6 +6,7 @@ import type { Choice, HintMode, Profile, Question, Theme, TimerMode } from '../c
 import { isVoiceSupported, registerQuestionVoiceHandler, toggleVoiceListening, useVoice } from '../core/voice';
 import { HelperAvatar } from './Art';
 import { BridgeVisual, MathVisual, ShapeSvg, WordTiles, countSeq } from './Visuals';
+import { WordPicture } from './WordPicture';
 
 export interface AnswerResult {
   correct: boolean;
@@ -331,7 +332,7 @@ export default function QuestionCard({ q, theme, profile, mode = 'practice', pro
     if (q.kind === 'rhyme') {
       return (
         <div className="rhyme-target">
-          <span className="ce">{q.emoji}</span>
+          <span className="ce"><WordPicture emoji={q.emoji} size={64} label={q.word} /></span>
           <b>{q.word}</b>
           <button className="speak-btn" onClick={() => void speak(q.word ?? '')}>🔊</button>
         </div>
@@ -477,7 +478,7 @@ export default function QuestionCard({ q, theme, profile, mode = 'practice', pro
           return (
             <button key={c.id} className={cls} data-autofocus={idx === 0 ? '' : undefined} disabled={isGone} onClick={() => pick(c)} aria-label={c.text ?? c.id}>
               {c.shape && <ShapeSvg shape={c.shape} />}
-              {c.emoji && <span className="ce">{c.emoji}</span>}
+              {c.emoji && <span className="ce"><WordPicture emoji={c.emoji} size={64} label={c.text} /></span>}
               {c.text && !(q.kind === 'word') && <span className="ct">{c.text}</span>}
             </button>
           );
