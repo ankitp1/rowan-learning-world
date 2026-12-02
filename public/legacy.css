@@ -33,6 +33,38 @@ html.legacy-device .app {
   overflow-x: hidden;
 }
 
+/* Crisp static CSS theme backgrounds (replaces animated SVG scenery on legacy iPads) */
+html.legacy-device .app.theme-super {
+  background: #1b2260;
+  background: -webkit-linear-gradient(290deg, #1b2260, #4a2eb5);
+  background: linear-gradient(160deg, #1b2260, #4a2eb5);
+}
+html.legacy-device .app.theme-pups {
+  background: #0d6ea6;
+  background: -webkit-linear-gradient(290deg, #0d6ea6, #2ec4b6);
+  background: linear-gradient(160deg, #0d6ea6, #2ec4b6);
+}
+html.legacy-device .app.theme-rescue {
+  background: #1a535c;
+  background: -webkit-linear-gradient(290deg, #1a535c, #4ecdc4);
+  background: linear-gradient(160deg, #1a535c, #4ecdc4);
+}
+html.legacy-device .app.theme-space-ranger {
+  background: #0f172a;
+  background: -webkit-linear-gradient(290deg, #0f172a, #312e81);
+  background: linear-gradient(160deg, #0f172a, #312e81);
+}
+html.legacy-device .app.theme-western {
+  background: #7c2d12;
+  background: -webkit-linear-gradient(290deg, #7c2d12, #c2410c);
+  background: linear-gradient(160deg, #7c2d12, #c2410c);
+}
+html.legacy-device .app.theme-dino {
+  background: #1b4332;
+  background: -webkit-linear-gradient(290deg, #1b4332, #2d6a4f);
+  background: linear-gradient(160deg, #1b4332, #2d6a4f);
+}
+
 html.legacy-device .app.light {
   background: #f3f1ea !important;
   color: #10323f !important;

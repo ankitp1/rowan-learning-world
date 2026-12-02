@@ -1,6 +1,7 @@
 import { Component, Suspense, useCallback, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { getDB, getProfile, useDB } from './core/db';
 import { copyTextCompat, formatBugReportMarkdown, logClientError, setCurrentErrorRoute } from './core/errorLog';
+import { isLegacyDevice } from './core/legacyDevice';
 
 interface ErrorBoundaryState {
   error: Error | null;
@@ -224,9 +225,10 @@ export default function App() {
   }
 
   const playing = profile && route.name !== 'who' && route.name !== 'parent' && !gate;
+  const legacy = isLegacyDevice();
   return (
     <div className={`app theme-${theme.id}${route.name === 'parent' ? ' light' : ''}`}>
-      {route.name !== 'parent' && <Scenery themeId={theme.id} />}
+      {route.name !== 'parent' && !legacy && <Scenery themeId={theme.id} />}
       <div id="stage" className="stage-canvas">
         <div className="stage-safe-area">
           {body}

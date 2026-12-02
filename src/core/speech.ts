@@ -8,6 +8,7 @@
  * 4. HTML5 Audio cloud stream fallback for WebViews without Web Speech API
  */
 import { SOUND_TEXT } from '../content/phonics';
+import { isLegacyDevice } from './legacyDevice';
 import type { Theme } from './types';
 
 interface AndroidTTSBridge {
@@ -34,6 +35,7 @@ let characterAudioLoaded = false;
 let activeAudio: HTMLAudioElement | null = null;
 
 export function loadRecordedSounds() {
+  if (isLegacyDevice()) return;
   if (!phonemesLoaded) {
     phonemesLoaded = true;
     fetch('./audio/phonemes/index.json')
@@ -45,6 +47,7 @@ export function loadRecordedSounds() {
 }
 
 export function loadCharacterAudio() {
+  if (isLegacyDevice()) return;
   if (characterAudioLoaded) return;
   characterAudioLoaded = true;
   fetch('./audio/characters/index.json')

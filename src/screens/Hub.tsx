@@ -6,6 +6,7 @@ import { sfx, speak, speakThemeGreeting, stopSpeaking } from '../core/speech';
 import { THEMES, themeById } from '../core/themes';
 import type { MiniApp, Profile, Subject, Theme } from '../core/types';
 import { isVoiceSupported, toggleVoiceListening, useVoice } from '../core/voice';
+import { isLegacyDevice } from '../core/legacyDevice';
 import { focusFirst, useBackHandler } from '../core/nav';
 import { getTodayRoutine, isVoyageUnlocked, unlockVoyageToday, type DayRoutine } from '../core/voyage';
 import { getTodayQuest, isQuestDoneToday } from '../core/realWorldQuests';
@@ -202,7 +203,7 @@ export default function Hub({
         </div>
 
         <div className="hub-top-group right">
-          {isVoiceSupported() && (
+          {!isLegacyDevice() && isVoiceSupported() && (
             <button
               className={`chip-btn icon-chip voice-top${voice.status === 'listening' ? ' listening' : ''}`}
               onClick={toggleVoiceListening}
