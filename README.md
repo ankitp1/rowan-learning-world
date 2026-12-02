@@ -31,13 +31,33 @@ Real-world flag identification with visual aids, facts, and hints.
 Spatial reasoning and number-order maze pathfinding designed for TV D-pad and touch.
 ![Number Maze](docs/screenshots/number-maze.png)
 
-### 6. Rush Hour: Traffic Jam Sliding Puzzle
-Adaptive sliding vehicle puzzle with real-time BFS optimal solver, kid-friendly "Why this helps" explanations, and D-pad + touch controls.
+### 6. Rush Hour: Traffic Jam Sliding Puzzle (40 Cards & Custom SVG Cars)
+Adaptive sliding vehicle puzzle with custom top-down SVG cars & trucks, 40 BFS-verified challenge cards across 4 difficulty tiers, Chromecast Grab & Drive mode, and kid-friendly "Why?" explanations.
 ![Rush Hour](docs/screenshots/rush-hour.png)
 
 ### 7. Battleship: Naval Explorer
 Coordinate-based tactical naval fleet battle with 5×5, 6×6, and 7×7 grids, strategic hunt AI, and Sonar Ping radar reconnaissance.
 ![Battleship](docs/screenshots/battleship.png)
+
+### 8. Robot Turtles: Code & Go
+Early coding and debugging puzzle with 20 BFS-verified levels, custom SVG armored turtle, meltable ice walls, laser beam animation, and step-by-step bug highlighting.
+![Robot Turtles](docs/screenshots/robot-turtles.png)
+
+### 9. Connect Four (1P Adaptive & 2P Couch Mode)
+3D royal-blue SVG slotted rack with embossed Red Star & Gold Crown discs, 6×5 Junior and 7×6 Classic boards, adaptive AI buddy (Gentle / Smart / Master), and 2-Player couch mode.
+![Connect Four](docs/screenshots/connect-four.png)
+
+### 10. Track Builder: Steam Train Logic Puzzle
+24 verified rail-rotation puzzles across 4 tiers with top-down SVG meadows, bridges, live golden path tracing, and an animated SVG steam locomotive.
+![Track Builder](docs/screenshots/track-builder.png)
+
+### 11. Junior Sudoku (4×4 & 6×6 Animals, Shapes & Numbers)
+24 verified logic puzzles with pastel color-coded sub-boxes, switchable custom SVG Animals/Shapes/Numbers tokens, deductive "Why?" hints, and 1-tap `▶ Fill 1 Spot` scaffolding.
+![Junior Sudoku](docs/screenshots/junior-sudoku.png)
+
+### 12. Offline & Flight Mode (Auto-Detect No-Wi-Fi Travel)
+100% of games run locally offline with automatic Wi-Fi loss detection, HTML5 AppCache (`offline.appcache`) for older iPads (iOS 9.3.5), and full PWA precaching for modern tablets and phones.
+![Offline Mode](docs/screenshots/offline-mode.png)
 
 ---
 
@@ -125,13 +145,27 @@ Protected by a 3-second hold + times-table multiplication check + 4-digit PIN:
 * **Bedtime Lockout**: Prevents late-night app usage.
 * **Data Portability**: Full JSON export and device-to-device cloud sync.
 
+### 6. Offline & Flight Travel Mode (100% Offline Gameplay)
+Every single game's puzzles, word banks, math generators, flag SVGs, trivia, AI opponents, and solvers are bundled locally — **zero internet connection is required to play**:
+* **Automatic Wi-Fi Detection**: Automatically switches into Offline Mode (`✈️ Offline` pill in the Hub header) whenever Wi-Fi drops or Airplane Mode turns on, pausing cloud sync & network TTS while saving all stars and progress locally. Automatically syncs everything back to the cloud when Wi-Fi reconnects.
+* **iPad iOS 9.3.5 Offline Support (`offline.appcache`)**: Auto-generated HTML5 Application Cache manifest (`Content-Type: text/cache-manifest`) caches all 38 legacy JS chunks, CSS, and `index.html` natively in Safari 9 for full Airplane Mode play from the Home Screen.
+* **Modern PWA Precache (`sw.js` + `offline-manifest.json`)**: 1-tap **`⬇️ Download All Games for Offline`** inside `⚙️ Menu → ✈️ Offline & Flight Mode` caches every game chunk with live progress.
+* **Pre-Flight Checklist**: Open the app once on Wi-Fi in Safari → tap **`⚙️ Menu → ✈️ Offline & Flight Mode → ⬇️ Download All Games for Offline`** → tap **Share → Add to Home Screen**.
+
+### 7. Legacy iPad (iOS 9.3.5 / Safari 9) Lite Mode & Synced Error Diagnostics
+Older iPads are automatically detected (`isLegacyDevice()`, or previewable via `?legacy=1`) without affecting modern devices or Chromecast TV:
+* **Strict ES5 Legacy Bundles**: Firebase/Firestore SDK is lazily imported only on modern browsers (avoiding ES2020 `BigInt` parse crashes on WebKit 601), while legacy devices use lightweight XHR REST sync and safe polyfills (`fetch`, `CustomEvent`, `replaceAll`, `structuredClone`, `closest`).
+* **WebKit 601 Layout & Graphics**: Dedicated `public/legacy.css` provides block/inline-block `<button>` card layouts, static per-theme CSS gradients (replacing animated SVG scenery to save RAM/GPU), pure HTML/CSS toy-car fallback in Rush Hour, and 31 custom inline SVG illustrations (`WordPicture.tsx`) for every post-iOS-9 emoji across Word Builder, Blend the Plank, Rhyme Ropes, Group Names, Memory Match, and What's Missing.
+* **Streamlined iPad Experience**: Skips Placement/Welcome Tour onboarding, hides the unused Mystery Manor island (4 islands in one crisp row), hides unsupported Voice & audio-only games, and moves secondary Mission/Quest cards into `⚙️ Menu`.
+* **Auto-Synced Error Diagnostics (`⚙️ Menu → 🐛 Diagnostics & Bug Report`)**: Captures `window.onerror`, `unhandledrejection`, `console.error`, and React `AppErrorBoundary` crashes, syncing them to your family cloud code so iPad errors can be viewed and copied as a Markdown bug report straight from a laptop.
+
 ---
 
 ## Technical Stack
 
-* **Frontend**: React 19, TypeScript, Vite.
-* **Styling**: Custom Claymorphism & TV-safe CSS design system.
-* **Testing**: Vitest + jsdom (175 passing tests across 23 test suites).
+* **Frontend**: React 19, TypeScript, Vite (`@vitejs/plugin-legacy` targeting `ios >= 9`).
+* **Styling**: Custom Claymorphism & TV-safe CSS design system + isolated `public/legacy.css` for Safari 9.
+* **Testing**: Vitest + jsdom (**208 passing tests across 29 test suites**, including automated iOS 9 ES5 guardrails).
 * **Audio & Speech**: HTML5 Audio preloaded sound bites + Android TV UtteranceProgressListener bridge + Web Speech API fallback.
 * **Navigation**: Spatial D-Pad engine with 64px+ targets, focus rings, and autofocus management.
 * **Hosting & Backend**: Firebase Hosting + Cloud Firestore (secure rules with client synchronization).
@@ -154,7 +188,7 @@ npm install
 # Start local dev server (available on LAN for TV/tablet testing)
 npm run dev
 
-# Run Vitest test suite (175 tests)
+# Run Vitest test suite (208 tests)
 npm test
 
 # Production build (optimized bundle in dist/)
