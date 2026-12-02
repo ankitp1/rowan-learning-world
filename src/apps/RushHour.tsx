@@ -587,8 +587,8 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
                 borderRadius: '20px',
                 background: isActive ? tier.color : 'rgba(15, 23, 42, 0.55)',
                 color: isActive ? '#0f172a' : '#f8fafc',
-                border: isActive ? '2px solid #ffffff' : `2px solid ${tier.color}66`,
-                boxShadow: isActive ? `0 4px 12px ${tier.color}66` : 'none',
+                border: isActive ? '2px solid #ffffff' : `2px solid ${tier.color}`,
+                boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.3)' : 'none',
                 minHeight: '34px',
               }}
             >
@@ -726,8 +726,10 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
           id="rush-hour-board"
           style={{
             position: 'relative',
-            width: 'min(86vw, 420px)',
-            height: 'min(86vw, 420px)',
+            width: '410px',
+            height: '410px',
+            maxWidth: '86vw',
+            maxHeight: '86vw',
             background: '#334155',
             borderRadius: '24px',
             border: '6px solid #475569',
@@ -1335,7 +1337,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
                       minHeight: '32px',
                       background: active ? tier.color : '#334155',
                       color: active ? '#0f172a' : '#e2e8f0',
-                      border: active ? '2px solid #fff' : `1px solid ${tier.color}66`,
+                      border: active ? '2px solid #fff' : `1px solid ${tier.color}`,
                     }}
                   >
                     {tier.badge} {tier.label} ({count})
@@ -1366,7 +1368,7 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
                       {tier.badge} {tier.label} Cards ({tier.range})
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(98px, 1fr))', gap: '8px' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                       {tierLevels.map((lvl) => {
                         const isDone = completedLevels.has(lvl.id);
                         const isCurrent = currentLevel.id === lvl.id;
@@ -1382,6 +1384,10 @@ export default function RushHour({ profile, theme, onExit, onComplete }: MiniApp
                             }}
                             style={{
                               padding: '8px 8px',
+                              minWidth: '96px',
+                              flex: '1 1 96px',
+                              maxWidth: '126px',
+                              margin: '3px',
                               borderRadius: '16px',
                               fontSize: '13px',
                               display: 'flex',

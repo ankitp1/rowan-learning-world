@@ -274,9 +274,11 @@ export default function DailyVoyage({ profile, theme, onExit, onUnlocked, initia
           </div>
 
           <div
+            className="voyage-free-grid"
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(5, 1fr)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
               gap: '12px',
               padding: '8px 4px',
             }}
@@ -287,6 +289,9 @@ export default function DailyVoyage({ profile, theme, onExit, onUnlocked, initia
                 className="app-card"
                 data-autofocus={idx === 0 ? '' : undefined}
                 style={{
+                  flex: '1 1 170px',
+                  maxWidth: '200px',
+                  margin: '4px',
                   minHeight: 'unset',
                   height: '116px',
                   padding: '12px 10px',

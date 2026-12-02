@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { initializeApp, getApps } from 'firebase/app';
-import { doc, getDoc, getFirestore, onSnapshot, setDoc, type Firestore, type Unsubscribe } from 'firebase/firestore';
+import type { Firestore, Unsubscribe } from 'firebase/firestore';
 import { applyMergedDB, getDB, getDeviceId, onLocalMutation, sanitizeProfiles, todayKey, uid, type DB } from './db';
 import { DAY, applyAttempt, blankState } from './engine';
 import { isLegacyDevice } from './legacyDevice';
@@ -310,8 +309,9 @@ function sanitizeCode(raw: string): string {
 
 function readInitialSyncCode(): string {
   try {
-    const params = new URLSearchParams(window.location.search);
-    const fromUrl = sanitizeCode(params.get('sync') ?? '');
+    const search = typeof window !== 'undefined' ? window.location.search || '' : '';
+    const match = search.match(/[?&]sync=([^&]+)/);
+    const fromUrl = sanitizeCode(match ? decodeURIComponent(match[1]) : '');
     if (fromUrl.length >= 8) {
       localStorage.setItem(SYNC_CODE_KEY, fromUrl);
       return fromUrl;
@@ -322,12 +322,31 @@ function readInitialSyncCode(): string {
   return DEFAULT_SYNC_CODE;
 }
 
-function getFirestoreDB(): Firestore | null {
-  if (firestoreInstance) return firestoreInstance;
+interface LoadedFirestore {
+  fdb: Firestore;
+  doc: typeof import('firebase/firestore').doc;
+  getDoc: typeof import('firebase/firestore').getDoc;
+  setDoc: typeof import('firebase/firestore').setDoc;
+  onSnapshot: typeof import('firebase/firestore').onSnapshot;
+}
+
+let cachedSDK: LoadedFirestore | null = null;
+
+/**
+ * Lazily loads Firebase App + Firestore SDK ONLY on modern browsers.
+ * Never loaded on legacy devices (e.g. iOS 9.3.5 Safari), preventing ES2020 BigInt (`1000000000n`)
+ * syntax errors from entering the main legacy entry bundle!
+ */
+async function getFirestoreSDK(): Promise<LoadedFirestore | null> {
+  if (isLegacyDevice()) return null;
+  if (cachedSDK) return cachedSDK;
   try {
+    const [{ initializeApp, getApps }, { doc, getDoc, getFirestore, onSnapshot, setDoc }] =
+      await Promise.all([import('firebase/app'), import('firebase/firestore')]);
     const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
-    firestoreInstance = getFirestore(app);
-    return firestoreInstance;
+    firestoreInstance = firestoreInstance || getFirestore(app);
+    cachedSDK = { fdb: firestoreInstance, doc, getDoc, setDoc, onSnapshot };
+    return cachedSDK;
   } catch (e) {
     setStatus({ state: 'error', error: e instanceof Error ? e.message : 'Firebase init failed' });
     return null;
@@ -343,10 +362,10 @@ export async function pushNow(): Promise<void> {
   lastPushedJson = serialized;
   setStatus({ state: 'syncing', error: undefined });
   try {
-    const fdb = isLegacyDevice() ? null : getFirestoreDB();
-    if (fdb) {
-      const ref = doc(fdb, 'families', code);
-      await setDoc(ref, {
+    const sdk = isLegacyDevice() ? null : await getFirestoreSDK();
+    if (sdk) {
+      const ref = sdk.doc(sdk.fdb, 'families', code);
+      await sdk.setDoc(ref, {
         db: serialized,
         updatedAt: Date.now(),
         updatedBy: getDeviceId(),
@@ -379,10 +398,10 @@ export async function pullAndMergeNow(): Promise<void> {
   setStatus({ state: 'syncing', error: undefined });
   try {
     let remoteDbStr: string | null = null;
-    const fdb = isLegacyDevice() ? null : getFirestoreDB();
-    if (fdb) {
-      const ref = doc(fdb, 'families', code);
-      const snap = await getDoc(ref);
+    const sdk = isLegacyDevice() ? null : await getFirestoreSDK();
+    if (sdk) {
+      const ref = sdk.doc(sdk.fdb, 'families', code);
+      const snap = await sdk.getDoc(ref);
       if (snap.exists() && typeof snap.data()?.db === 'string') {
         remoteDbStr = snap.data().db as string;
       }
@@ -416,7 +435,7 @@ export function setSyncCode(newCodeRaw: string) {
   if (clean.length < 8) return false;
   try { localStorage.setItem(SYNC_CODE_KEY, clean); } catch { /* ignore */ }
   setStatus({ code: clean, state: 'syncing', error: undefined });
-  connectSync(clean);
+  void connectSync(clean);
   return true;
 }
 
@@ -426,7 +445,10 @@ export function generateNewSyncCode(): string {
   return code;
 }
 
-function connectSync(code = status.code) {
+let connectSeq = 0;
+
+async function connectSync(code = status.code) {
+  const mySeq = ++connectSeq;
   if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
   if (legacyPollTimer) { clearInterval(legacyPollTimer); legacyPollTimer = null; }
   if (code.length < 8) return;
@@ -440,13 +462,13 @@ function connectSync(code = status.code) {
     return;
   }
 
-  const fdb = getFirestoreDB();
-  if (!fdb) return;
+  const sdk = await getFirestoreSDK();
+  if (!sdk || mySeq !== connectSeq) return;
 
-  const ref = doc(fdb, 'families', code);
+  const ref = sdk.doc(sdk.fdb, 'families', code);
   setStatus({ code, state: 'syncing', error: undefined });
 
-  unsubscribeSnapshot = onSnapshot(
+  unsubscribeSnapshot = sdk.onSnapshot(
     ref,
     (snap) => {
       if (!snap.exists()) {

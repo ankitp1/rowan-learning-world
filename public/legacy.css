@@ -237,3 +237,95 @@ html.legacy-device .hpeg {
   height: 320px;
   margin: 0 8px;
 }
+
+/* Additional iOS 9.3.5 Safari Flexbox + Margin Fallbacks for Hub, Profile Form & Newer Games */
+html.legacy-device .hub-hero-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+html.legacy-device .hub-mission-card {
+  margin: 6px;
+  background: #fffdf7;
+  color: #10323f;
+}
+html.legacy-device .hub-islands-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  -webkit-justify-content: center;
+  justify-content: center;
+  width: 100%;
+}
+html.legacy-device .hub-island-tile {
+  width: 176px;
+  margin: 8px;
+}
+html.legacy-device .theme-pick-grid,
+html.legacy-device .theme-grid,
+html.legacy-device .setup-grid,
+html.legacy-device .trivia-choices,
+html.legacy-device .passport-stamp-grid,
+html.legacy-device .geo-choices,
+html.legacy-device .tour-features-row,
+html.legacy-device .tour-realms-grid,
+html.legacy-device .tour-superpowers-grid,
+html.legacy-device .clue-scroll-board,
+html.legacy-device .destination-grid,
+html.legacy-device .complete-flag-choices-grid,
+html.legacy-device .voyage-free-grid {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+html.legacy-device .theme-card-mini {
+  width: 210px;
+  margin: 5px;
+}
+html.legacy-device .theme-card {
+  width: 220px;
+  margin: 6px;
+}
+html.legacy-device .player-setup-box {
+  width: 280px;
+  margin: 6px;
+}
+html.legacy-device .trivia-choices > *,
+html.legacy-device .destination-grid > *,
+html.legacy-device .complete-flag-choices-grid > *,
+html.legacy-device .tour-realms-grid > * {
+  width: 46%;
+  min-width: 200px;
+  margin: 6px;
+}
+html.legacy-device .geo-choices > *,
+html.legacy-device .clue-scroll-board > *,
+html.legacy-device .tour-features-row > *,
+html.legacy-device .tour-superpowers-grid > * {
+  width: 30%;
+  min-width: 180px;
+  margin: 6px;
+}
+html.legacy-device .passport-stamp-grid > * {
+  width: 132px;
+  margin: 6px;
+}
+html.legacy-device .option-tile {
+  background: #ffffff;
+  color: #10323f;
+  margin: 4px;
+}
+html.legacy-device .chip-btn {
+  margin: 3px;
+}
+html.legacy-device #rush-hour-board {
+  width: 400px;
+  height: 400px;
+}

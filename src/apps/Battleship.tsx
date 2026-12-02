@@ -588,9 +588,7 @@ export default function Battleship({ profile, theme, onExit, onComplete }: MiniA
               return (
                 <div
                   style={{
-                    display: 'inline-grid',
-                    gridTemplateColumns: `36px repeat(${size}, ${setupCellPx}px)`,
-                    gap: '4px',
+                    display: 'inline-block',
                     background: 'linear-gradient(160deg, #0369a1 0%, #0c4a6e 100%)',
                     padding: '14px',
                     borderRadius: '20px',
@@ -599,18 +597,40 @@ export default function Battleship({ profile, theme, onExit, onComplete }: MiniA
                   }}
                 >
                   {/* Header column letters */}
-                  <div />
-                  {Array.from({ length: size }).map((_, c) => (
-                    <div key={c} style={{ fontWeight: 800, color: '#bae6fd', fontSize: '16px', paddingBottom: '4px' }}>
-                      {String.fromCharCode(65 + c)}
-                    </div>
-                  ))}
+                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+                    <div style={{ width: '36px', marginRight: '4px' }} />
+                    {Array.from({ length: size }).map((_, c) => (
+                      <div
+                        key={c}
+                        style={{
+                          width: `${setupCellPx}px`,
+                          marginRight: c < size - 1 ? '4px' : 0,
+                          textAlign: 'center',
+                          fontWeight: 800,
+                          color: '#bae6fd',
+                          fontSize: '16px',
+                        }}
+                      >
+                        {String.fromCharCode(65 + c)}
+                      </div>
+                    ))}
+                  </div>
 
                   {/* Rows */}
                   {Array.from({ length: size }).map((_, r) => (
-                    <div key={r} style={{ display: 'contents' }}>
+                    <div
+                      key={r}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        marginBottom: r < size - 1 ? '4px' : 0,
+                      }}
+                    >
                       <div
                         style={{
+                          width: '36px',
+                          marginRight: '4px',
+                          textAlign: 'center',
                           fontWeight: 800,
                           color: '#bae6fd',
                           lineHeight: `${setupCellPx}px`,
@@ -628,6 +648,7 @@ export default function Battleship({ profile, theme, onExit, onComplete }: MiniA
                             style={{
                               width: `${setupCellPx}px`,
                               height: `${setupCellPx}px`,
+                              marginRight: c < size - 1 ? '4px' : 0,
                               borderRadius: visual ? visual.borderRadius : '10px',
                               background: visual ? visual.background : 'rgba(2, 132, 199, 0.45)',
                               border: visual ? visual.border : '1px solid rgba(56, 189, 248, 0.35)',
@@ -765,9 +786,7 @@ export default function Battleship({ profile, theme, onExit, onComplete }: MiniA
                 return (
                   <div
                     style={{
-                      display: 'inline-grid',
-                      gridTemplateColumns: `34px repeat(${size}, ${radarCellPx}px)`,
-                      gap: '5px',
+                      display: 'inline-block',
                       background: '#0f172a',
                       padding: '14px',
                       borderRadius: '20px',
@@ -776,17 +795,46 @@ export default function Battleship({ profile, theme, onExit, onComplete }: MiniA
                     }}
                   >
                     {/* Column Headers A, B, C... */}
-                    <div />
-                    {Array.from({ length: size }).map((_, c) => (
-                      <div key={c} style={{ fontWeight: 800, color: '#38bdf8', fontSize: '16px', paddingBottom: '2px' }}>
-                        {String.fromCharCode(65 + c)}
-                      </div>
-                    ))}
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '5px' }}>
+                      <div style={{ width: '34px', marginRight: '5px' }} />
+                      {Array.from({ length: size }).map((_, c) => (
+                        <div
+                          key={c}
+                          style={{
+                            width: `${radarCellPx}px`,
+                            marginRight: c < size - 1 ? '5px' : 0,
+                            textAlign: 'center',
+                            fontWeight: 800,
+                            color: '#38bdf8',
+                            fontSize: '16px',
+                          }}
+                        >
+                          {String.fromCharCode(65 + c)}
+                        </div>
+                      ))}
+                    </div>
 
                     {/* Rows with Tiles */}
                     {Array.from({ length: size }).map((_, r) => (
-                      <div key={r} style={{ display: 'contents' }}>
-                        <div style={{ fontWeight: 800, color: '#38bdf8', lineHeight: `${radarCellPx}px`, fontSize: '16px' }}>
+                      <div
+                        key={r}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          marginBottom: r < size - 1 ? '5px' : 0,
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: '34px',
+                            marginRight: '5px',
+                            textAlign: 'center',
+                            fontWeight: 800,
+                            color: '#38bdf8',
+                            lineHeight: `${radarCellPx}px`,
+                            fontSize: '16px',
+                          }}
+                        >
                           {r + 1}
                         </div>
                         {Array.from({ length: size }).map((_, c) => {
@@ -807,6 +855,7 @@ export default function Battleship({ profile, theme, onExit, onComplete }: MiniA
                               style={{
                                 width: `${radarCellPx}px`,
                                 height: `${radarCellPx}px`,
+                                marginRight: c < size - 1 ? '5px' : 0,
                                 borderRadius: sunkVisual ? sunkVisual.borderRadius : '12px',
                                 background: sunkVisual
                                   ? sunkVisual.background
@@ -881,9 +930,7 @@ export default function Battleship({ profile, theme, onExit, onComplete }: MiniA
                 return (
                   <div
                     style={{
-                      display: 'inline-grid',
-                      gridTemplateColumns: `30px repeat(${size}, ${oceanCellPx}px)`,
-                      gap: '4px',
+                      display: 'inline-block',
                       background: 'linear-gradient(160deg, #0369a1 0%, #0c4a6e 100%)',
                       padding: '12px',
                       borderRadius: '18px',
@@ -892,17 +939,46 @@ export default function Battleship({ profile, theme, onExit, onComplete }: MiniA
                     }}
                   >
                     {/* Column Headers */}
-                    <div />
-                    {Array.from({ length: size }).map((_, c) => (
-                      <div key={c} style={{ fontWeight: 800, color: '#bae6fd', fontSize: '14px', paddingBottom: '2px' }}>
-                        {String.fromCharCode(65 + c)}
-                      </div>
-                    ))}
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
+                      <div style={{ width: '30px', marginRight: '4px' }} />
+                      {Array.from({ length: size }).map((_, c) => (
+                        <div
+                          key={c}
+                          style={{
+                            width: `${oceanCellPx}px`,
+                            marginRight: c < size - 1 ? '4px' : 0,
+                            textAlign: 'center',
+                            fontWeight: 800,
+                            color: '#bae6fd',
+                            fontSize: '14px',
+                          }}
+                        >
+                          {String.fromCharCode(65 + c)}
+                        </div>
+                      ))}
+                    </div>
 
                     {/* Rows with Connected Hull Ship Tiles */}
                     {Array.from({ length: size }).map((_, r) => (
-                      <div key={r} style={{ display: 'contents' }}>
-                        <div style={{ fontWeight: 800, color: '#bae6fd', lineHeight: `${oceanCellPx}px`, fontSize: '14px' }}>
+                      <div
+                        key={r}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          marginBottom: r < size - 1 ? '4px' : 0,
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: '30px',
+                            marginRight: '4px',
+                            textAlign: 'center',
+                            fontWeight: 800,
+                            color: '#bae6fd',
+                            lineHeight: `${oceanCellPx}px`,
+                            fontSize: '14px',
+                          }}
+                        >
                           {r + 1}
                         </div>
                         {Array.from({ length: size }).map((_, c) => {
@@ -919,6 +995,7 @@ export default function Battleship({ profile, theme, onExit, onComplete }: MiniA
                               style={{
                                 width: `${oceanCellPx}px`,
                                 height: `${oceanCellPx}px`,
+                                marginRight: c < size - 1 ? '4px' : 0,
                                 borderRadius: visual ? visual.borderRadius : '10px',
                                 background: visual
                                   ? visual.background

@@ -3108,6 +3108,20 @@ table.skills { width: 100%; border-collapse: collapse; font-size: 16px; } table.
   overflow: hidden !important;
 }
 
+.tv-mode .screen.island-menu {
+  overflow-y: auto !important;
+  padding: 4px 20px 24px !important;
+}
+.tv-mode .island-menu .app-cards {
+  max-width: 1640px !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 18px !important;
+}
+.tv-mode .island-menu .app-card {
+  min-height: 196px !important;
+  padding: 16px 18px !important;
+}
+
 /* TV Number Maze Hero Widescreen 2-Column Layout (Giant 830px Readable Maze) */
 .tv-mode .screen.maze {
   display: flex !important;

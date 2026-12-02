@@ -125,6 +125,26 @@ export const APPS: MiniApp[] = [
     component: lazy(() => import('../apps/RushHour')),
   },
   {
+    id: 'robot-turtles', title: 'Robot Turtles', subject: 'games', icon: '🐢', place: 'brain',
+    blurb: 'Stack coding cards to steer your turtle to the gem', skills: [],
+    component: lazy(() => import('../apps/RobotTurtles')),
+  },
+  {
+    id: 'connect-four', title: 'Connect Four', subject: 'games', icon: '🔴', place: 'brain',
+    blurb: 'Drop discs to connect 4 in a row — 1P or 2P couch mode', skills: [],
+    component: lazy(() => import('../apps/ConnectFour')),
+  },
+  {
+    id: 'track-builder', title: 'Track Builder', subject: 'games', icon: '🚂', place: 'brain',
+    blurb: 'Spin the train tracks to guide the locomotive home', skills: [],
+    component: lazy(() => import('../apps/TrackBuilder')),
+  },
+  {
+    id: 'junior-sudoku', title: 'Junior Sudoku', subject: 'games', icon: '🧩', place: 'brain',
+    blurb: '4×4 & 6×6 Animals, Shapes, and Numbers logic puzzles', skills: [],
+    component: lazy(() => import('../apps/JuniorSudoku')),
+  },
+  {
     id: 'code-breaker', title: 'Code Breaker', subject: 'games', icon: '🔐', place: 'brain',
     blurb: 'Crack the secret code from the clues', skills: [],
     component: lazy(() => import('../apps/CodeBreaker.tsx')),
