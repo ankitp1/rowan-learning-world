@@ -110,6 +110,11 @@ export const APPS: MiniApp[] = [
     component: lazy(() => import('../apps/WorldExplorer')),
   },
   {
+    id: 'adventure-maze', title: 'Maze Quest', subject: 'games', icon: '🏰', place: 'brain',
+    blurb: 'Keys, portals, switches, boost arrows & ice — 20 challenge mazes + endless mode', skills: [],
+    component: lazy(() => import('../apps/AdventureMaze')),
+  },
+  {
     id: 'maze', title: 'Number Maze', subject: 'games', icon: '🌀', place: 'brain',
     blurb: 'Collect 1, 2, 3 in order, then escape — 4 difficulty levels', skills: [],
     component: lazy(() => import('../apps/Maze')),
