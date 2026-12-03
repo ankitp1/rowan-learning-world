@@ -30,11 +30,16 @@ export interface TrackSolveEvaluation {
 
 function computeBoardPixels(): number {
   if (typeof window === 'undefined') return 384;
+  // On Chromecast / Android TV (1728x972 scaled stage), make the track board big and bold!
+  if (isTVMode() || (typeof document !== 'undefined' && document.documentElement.classList.contains('tv-mode'))) {
+    return 560;
+  }
   const w = window.innerWidth || 1024;
   const h = window.innerHeight || 768;
   const maxByW = Math.floor(w * 0.88);
   const maxByH = Math.max(260, h - 295);
-  return Math.max(256, Math.min(396, maxByW, maxByH));
+  const cap = w >= 1200 && h >= 820 ? 500 : 396;
+  return Math.max(256, Math.min(cap, maxByW, maxByH));
 }
 
 function cloneRotations(rotations: Rotation[][]): Rotation[][] {
