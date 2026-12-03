@@ -6,6 +6,32 @@ export const STEP: Record<Dir, [number, number]> = { N: [0, -1], E: [1, 0], S: [
 const OPP: Record<Dir, Dir> = { N: 'S', S: 'N', E: 'W', W: 'E' };
 const DIRS: Dir[] = ['N', 'E', 'S', 'W'];
 
+export type MazeDifficulty = 'Junior' | 'Beginner' | 'Intermediate' | 'Advanced';
+
+export interface MazeDifficultyConfig {
+  key: MazeDifficulty;
+  label: string;
+  badge: string;
+  color: string;
+  baseSize: number;
+  maxSize: number;
+  numbers: number;
+  desc: string;
+}
+
+export const MAZE_DIFFICULTIES: MazeDifficultyConfig[] = [
+  { key: 'Junior', label: 'Junior', badge: '🌱', color: '#4ade80', baseSize: 8, maxSize: 10, numbers: 3, desc: '8×8–10×10 · 3 numbers' },
+  { key: 'Beginner', label: 'Beginner', badge: '🧭', color: '#38bdf8', baseSize: 12, maxSize: 14, numbers: 4, desc: '12×12–14×14 · 4 numbers' },
+  { key: 'Intermediate', label: 'Intermediate', badge: '🌟', color: '#fbbf24', baseSize: 16, maxSize: 18, numbers: 5, desc: '16×16–18×18 · 5 numbers' },
+  { key: 'Advanced', label: 'Advanced', badge: '🏆', color: '#f87171', baseSize: 20, maxSize: 24, numbers: 6, desc: '20×20–24×24 · 6 numbers' },
+];
+
+export function specForTier(tier: MazeDifficulty, tierLevel: number): { size: number; numbers: number } {
+  const cfg = MAZE_DIFFICULTIES.find((d) => d.key === tier) || MAZE_DIFFICULTIES[0];
+  const size = Math.min(cfg.baseSize + Math.floor(tierLevel / 2) * 2, cfg.maxSize);
+  return { size, numbers: cfg.numbers };
+}
+
 /** Maze size and how many numbers to collect, by level. Level 0 is already 12x12; the cap is 30x30 with 6 numbers. */
 export function mazeSpec(level: number) {
   return { size: Math.min(12 + level * 2, 30), numbers: Math.min(3 + Math.floor(level / 2), 6) };
@@ -104,4 +130,42 @@ export function solutionLength(m: Maze): number {
     }
   }
   return dist.get(`${m.w - 1},${m.h - 1}`) ?? -1;
+}
+
+/** Shortest BFS path between any two cells (used for the kid-friendly 💡 Hint breadcrumb trail). */
+export function shortestPath(
+  m: Maze,
+  startX: number,
+  startY: number,
+  targetX: number,
+  targetY: number
+): { x: number; y: number }[] {
+  const startKey = `${startX},${startY}`;
+  const targetKey = `${targetX},${targetY}`;
+  if (startKey === targetKey) return [{ x: startX, y: startY }];
+  const parent = new Map<string, string | null>([[startKey, null]]);
+  const q: [number, number][] = [[startX, startY]];
+  while (q.length) {
+    const [x, y] = q.shift()!;
+    const key = `${x},${y}`;
+    if (key === targetKey) break;
+    for (const d of openDirs(m, x, y)) {
+      const nx = x + STEP[d][0];
+      const ny = y + STEP[d][1];
+      const nk = `${nx},${ny}`;
+      if (!parent.has(nk)) {
+        parent.set(nk, key);
+        q.push([nx, ny]);
+      }
+    }
+  }
+  if (!parent.has(targetKey)) return [];
+  const rev: { x: number; y: number }[] = [];
+  let cur: string | null = targetKey;
+  while (cur) {
+    const [cx, cy] = cur.split(',').map(Number);
+    rev.push({ x: cx, y: cy });
+    cur = parent.get(cur) ?? null;
+  }
+  return rev.reverse();
 }
