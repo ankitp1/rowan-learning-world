@@ -4470,6 +4470,129 @@ html.device-mobile,
   justify-content: center;
   gap: 6px;
   padding: 2px 0;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 20;
+  margin-bottom: 4px;
+}
+
+.device-mobile .hub-grid-layout {
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  width: 100% !important;
+  flex: 0 0 auto !important;
+}
+
+.device-mobile .hub-hero-row {
+  width: 100% !important;
+  max-width: 100% !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  align-items: stretch !important;
+}
+
+.device-mobile.mobile-landscape .hub-hero-row {
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+}
+
+.device-mobile .hub-mission-card {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  padding: 12px 14px !important;
+  gap: 10px !important;
+  overflow: hidden !important;
+  border-radius: 22px !important;
+}
+
+.device-mobile.mobile-landscape .hub-mission-card.mission-secondary-card {
+  flex: 1 1 46% !important;
+  width: auto !important;
+}
+
+.device-mobile .hub-mission-card .mission-art-box {
+  width: 56px !important;
+  height: 56px !important;
+  border-radius: 16px !important;
+  flex-shrink: 0 !important;
+}
+
+.device-mobile .hub-mission-card .mission-badge-emoji {
+  font-size: 30px !important;
+}
+
+.device-mobile .hub-mission-card .mission-map-icon {
+  font-size: 18px !important;
+}
+
+.device-mobile .hub-mission-card .mission-title {
+  font-size: 19px !important;
+  line-height: 1.2 !important;
+}
+
+.device-mobile .hub-mission-card .mission-details {
+  min-width: 0 !important;
+}
+
+.device-mobile .hub-mission-card .mission-play-prompt {
+  padding: 8px 14px !important;
+  font-size: 14px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+.device-mobile .hub-mission-card.mission-secondary-card .mission-play-prompt {
+  padding: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  white-space: nowrap !important;
+}
+
+.device-mobile.mobile-portrait .hub-islands-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+.device-mobile.mobile-landscape .hub-islands-row {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+.device-mobile .hub-island-tile {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 158px !important;
+  padding: 12px 8px 10px !important;
+  overflow: hidden !important;
+  border-radius: 22px !important;
+}
+
+.device-mobile .hub-island-tile .tile-emoji {
+  font-size: 46px !important;
+}
+
+.device-mobile .hub-island-tile .tile-title {
+  font-size: 14px !important;
+  line-height: 1.2 !important;
+  max-width: 100% !important;
+  word-break: break-word !important;
+}
+
+.device-mobile .hub-island-tile .tile-lock-badge,
+.device-mobile .hub-island-tile .tile-unlocked-badge {
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+  top: 6px !important;
+  right: 6px !important;
 }
 
 .device-mobile .hub-top-group {

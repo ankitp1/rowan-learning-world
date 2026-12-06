@@ -97,6 +97,7 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
   const [toast, setToast] = useState<string>(level.tip);
   const [stuckWarn, setStuckWarn] = useState(false);
   const [boardDims, setBoardDims] = useState(() => computeBoardDims(cols, rows));
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const swipeRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -344,6 +345,7 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
   };
 
   const legacy = isLegacyDevice();
+  const mobile = isMobileMode();
 
   return (
     <div className="screen" style={{ paddingBottom: '12px' }}>
@@ -365,95 +367,156 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
         </span>
       </header>
 
-      {/* World Selector Bar (pure Flexbox for iOS 9.3.5 compatibility) */}
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          alignItems: 'center',
-          margin: '4px auto 6px',
-          maxWidth: '1080px',
-        }}
-      >
-        {QUEST_WORLDS.map((w) => {
-          const active = w.tier === level.tier;
-          const worldCleared = QUEST_LEVELS.filter((l) => l.tier === w.tier && cleared[l.id]).length;
-          return (
-            <button
-              key={w.tier}
-              type="button"
-              className="btn"
-              onClick={() => selectWorld(w.tier)}
-              style={{
-                margin: '3px 5px',
-                padding: '7px 13px',
-                fontSize: '0.92rem',
-                fontWeight: 700,
-                borderRadius: '999px',
-                background: active ? w.accent : 'rgba(15, 23, 42, 0.72)',
-                color: active ? '#0f172a' : '#f8fafc',
-                border: active ? `2px solid #ffffff` : `2px solid ${w.accent}`,
-              }}
-            >
-              {w.badge} {w.worldName} ({worldCleared}/5)
-            </button>
-          );
-        })}
-      </div>
+      {/* Mobile Compact Menu Toggle so Maze + D-Pad sit right above the fold */}
+      {mobile && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            width: '100%',
+            margin: '2px auto 4px',
+          }}
+        >
+          <button
+            type="button"
+            className="btn"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            style={{
+              margin: '0 4px',
+              padding: '6px 14px',
+              fontSize: '0.88rem',
+              fontWeight: 700,
+              borderRadius: '999px',
+              background: 'rgba(15, 23, 42, 0.85)',
+              color: '#f8fafc',
+              border: `2px solid ${world.accent}`,
+            }}
+          >
+            {world.badge} {world.worldName} · {customLevel ? 'Bonus' : `Lv ${level.number}/20`}{' '}
+            {mobileMenuOpen ? '▴' : '▾'}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              startEndless(level.tier);
+              setMobileMenuOpen(false);
+            }}
+            style={{
+              margin: '0 4px',
+              padding: '6px 12px',
+              fontSize: '0.86rem',
+              fontWeight: 700,
+              borderRadius: '999px',
+              background: '#7e22ce',
+              color: '#ffffff',
+              border: '1px solid #c084fc',
+            }}
+          >
+            🎲 Random
+          </button>
+        </div>
+      )}
 
-      {/* Level Strip within Current World */}
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          alignItems: 'center',
-          margin: '0 auto 8px',
-        }}
-      >
-        {worldLevels.map(({ level: lv, idx }) => {
-          const isCurrent = !customLevel && idx === levelIdx;
-          const isDone = !!cleared[lv.id];
-          return (
+      {/* World Selector Bar + Level Strip (always visible on TV/iPad/Desktop, toggleable drawer on Mobile) */}
+      {(!mobile || mobileMenuOpen) && (
+        <>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              alignItems: 'center',
+              margin: '4px auto 6px',
+              maxWidth: '1080px',
+            }}
+          >
+            {QUEST_WORLDS.map((w) => {
+              const active = w.tier === level.tier;
+              const worldCleared = QUEST_LEVELS.filter((l) => l.tier === w.tier && cleared[l.id]).length;
+              return (
+                <button
+                  key={w.tier}
+                  type="button"
+                  className="btn"
+                  onClick={() => selectWorld(w.tier)}
+                  style={{
+                    margin: '3px 5px',
+                    padding: '7px 13px',
+                    fontSize: '0.92rem',
+                    fontWeight: 700,
+                    borderRadius: '999px',
+                    background: active ? w.accent : 'rgba(15, 23, 42, 0.72)',
+                    color: active ? '#0f172a' : '#f8fafc',
+                    border: active ? `2px solid #ffffff` : `2px solid ${w.accent}`,
+                  }}
+                >
+                  {w.badge} {w.worldName} ({worldCleared}/5)
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              alignItems: 'center',
+              margin: '0 auto 8px',
+            }}
+          >
+            {worldLevels.map(({ level: lv, idx }) => {
+              const isCurrent = !customLevel && idx === levelIdx;
+              const isDone = !!cleared[lv.id];
+              return (
+                <button
+                  key={lv.id}
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    selectLevelByIndex(idx);
+                    setMobileMenuOpen(false);
+                  }}
+                  style={{
+                    margin: '2px 4px',
+                    padding: '5px 12px',
+                    fontSize: '0.88rem',
+                    fontWeight: 700,
+                    borderRadius: '10px',
+                    background: isCurrent ? '#fbbf24' : isDone ? '#166534' : 'rgba(30, 41, 59, 0.85)',
+                    color: isCurrent ? '#0f172a' : '#f8fafc',
+                    border: isCurrent ? '2px solid #ffffff' : '1px solid rgba(255,255,255,0.2)',
+                  }}
+                >
+                  {isDone ? '★ ' : ''}Lv {lv.number}
+                </button>
+              );
+            })}
             <button
-              key={lv.id}
               type="button"
               className="btn"
-              onClick={() => selectLevelByIndex(idx)}
+              onClick={() => {
+                startEndless(level.tier);
+                setMobileMenuOpen(false);
+              }}
               style={{
-                margin: '2px 4px',
-                padding: '5px 12px',
+                margin: '2px 6px',
+                padding: '5px 13px',
                 fontSize: '0.88rem',
                 fontWeight: 700,
                 borderRadius: '10px',
-                background: isCurrent ? '#fbbf24' : isDone ? '#166534' : 'rgba(30, 41, 59, 0.85)',
-                color: isCurrent ? '#0f172a' : '#f8fafc',
-                border: isCurrent ? '2px solid #ffffff' : '1px solid rgba(255,255,255,0.2)',
+                background: customLevel ? '#a855f7' : 'rgba(88, 28, 135, 0.8)',
+                color: '#ffffff',
+                border: customLevel ? '2px solid #ffffff' : '1px solid #c084fc',
               }}
             >
-              {isDone ? '★ ' : ''}Lv {lv.number}
+              🎲 New Random Maze
             </button>
-          );
-        })}
-        <button
-          type="button"
-          className="btn"
-          onClick={() => startEndless(level.tier)}
-          style={{
-            margin: '2px 6px',
-            padding: '5px 13px',
-            fontSize: '0.88rem',
-            fontWeight: 700,
-            borderRadius: '10px',
-            background: customLevel ? '#a855f7' : 'rgba(88, 28, 135, 0.8)',
-            color: '#ffffff',
-            border: customLevel ? '2px solid #ffffff' : '1px solid #c084fc',
-          }}
-        >
-          🎲 New Random Maze
-        </button>
-      </div>
+          </div>
+        </>
+      )}
 
       {/* Main Play Area: SVG Maze Board + Side HUD & Controls */}
       <div
