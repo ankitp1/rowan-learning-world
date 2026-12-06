@@ -4387,3 +4387,233 @@ table.skills { width: 100%; border-collapse: collapse; font-size: 16px; } table.
   margin: 40px auto;
   padding: 32px 24px;
 }
+
+/* ==========================================================================
+   MOBILE PHONE ADAPTATION (Portrait & Landscape — smooth vertical scroll)
+   Scoped to html.device-mobile (set by tv.ts via UA + short-edge < 600px)
+   so TV, iPad, and Desktop layouts remain completely untouched.
+   ========================================================================== */
+html.device-mobile {
+  --tap: 48px;
+}
+
+html.device-mobile,
+.device-mobile body,
+.device-mobile #root {
+  height: auto !important;
+  min-height: 100%;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.device-mobile body {
+  font-size: 16px;
+  overscroll-behavior-y: auto;
+}
+
+.device-mobile .app,
+.device-mobile .stage-canvas,
+.device-mobile .stage-safe-area {
+  height: auto !important;
+  min-height: 100dvh;
+  overflow-x: hidden !important;
+  overflow-y: visible !important;
+}
+
+.device-mobile .screen {
+  height: auto !important;
+  min-height: 100dvh;
+  padding: 8px 10px calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+  gap: 10px;
+  justify-content: flex-start !important;
+  overflow-y: visible !important;
+}
+
+/* Sticky compact top bar so Back & status are always reachable while scrolling */
+.device-mobile .topbar {
+  position: sticky;
+  top: 4px;
+  z-index: 30;
+  padding: 6px 10px;
+  gap: 8px;
+  border-radius: 20px;
+  flex-wrap: nowrap;
+}
+
+.device-mobile .topbar h2 {
+  font-size: 17px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-mobile .topbar .back {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 20px;
+  border-radius: 14px;
+  padding: 4px 8px;
+}
+
+.device-mobile .topbar .pill,
+.device-mobile .topbar .clues {
+  font-size: 13px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+/* Hub header & chips wrap cleanly without horizontal clipping */
+.device-mobile .hub-top {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.device-mobile .hub-top-group {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.device-mobile .chip-btn {
+  min-height: 44px;
+  padding: 5px 12px;
+  font-size: 14px;
+  border-width: 2px;
+}
+
+.device-mobile .chip-btn.stars-chip {
+  font-size: 15px;
+  padding: 5px 12px;
+}
+
+.device-mobile .map {
+  justify-content: flex-start;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+
+.device-mobile .map-title {
+  font-size: 20px;
+  padding: 4px 18px;
+}
+
+.device-mobile .mission-btn {
+  font-size: 20px;
+  padding: 12px 24px;
+  border-width: 4px;
+}
+
+.device-mobile .decor,
+.device-mobile .map-trail {
+  display: none;
+}
+
+/* Portrait phone: 2-column islands & 2-column game cards */
+.device-mobile.mobile-portrait .islands {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+.device-mobile .island {
+  min-height: 156px;
+  padding-bottom: 4px;
+}
+
+.device-mobile .i-emoji {
+  font-size: 58px;
+  margin-bottom: 24px;
+}
+
+.device-mobile .i-name {
+  font-size: 16px;
+  padding: 4px 12px;
+}
+
+/* Landscape phone: 4-column islands so the hub stays compact and scrollable */
+.device-mobile.mobile-landscape .islands {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.device-mobile.mobile-landscape .island {
+  min-height: 136px;
+}
+
+.device-mobile.mobile-landscape .i-emoji {
+  font-size: 48px;
+  margin-bottom: 18px;
+}
+
+.device-mobile .app-cards {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.device-mobile .app-card {
+  min-height: 146px;
+  padding: 12px 10px;
+  border-radius: 22px;
+  border-width: 3px;
+}
+
+.device-mobile .card {
+  padding: 16px 14px;
+  border-radius: 24px;
+  border-width: 3px;
+}
+
+.device-mobile .btn {
+  padding: 8px 16px;
+  border-radius: 18px;
+  font-size: 16px;
+}
+
+.device-mobile .btn.big {
+  font-size: 20px;
+  padding: 12px 24px;
+}
+
+/* Modals on mobile (especially landscape) align to top so nothing clips off-screen */
+.device-mobile .overlay {
+  align-items: flex-start !important;
+  justify-content: center;
+  padding: 14px 10px 44px !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.device-mobile .overlay > .card,
+.device-mobile .theme-picker-modal,
+.device-mobile .age-modal {
+  max-height: none !important;
+  margin: 0 auto;
+}
+
+/* Ensure game stages wrap & scroll cleanly on phones */
+.device-mobile .maze-stage {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.device-mobile.mobile-landscape .maze-stage {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.device-mobile .maze-sidebar {
+  width: 100%;
+  max-width: 360px;
+}
+
+.device-mobile.mobile-landscape #rush-hour-board {
+  max-width: 72dvh !important;
+  max-height: 72dvh !important;
+}

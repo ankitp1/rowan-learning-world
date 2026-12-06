@@ -3,7 +3,7 @@ import { setGameLevel } from '../core/db';
 import { awardStars } from '../core/engine';
 import { focusFirst } from '../core/nav';
 import { sfx, speak, stopSpeaking } from '../core/speech';
-import { isTVMode } from '../core/tv';
+import { isMobileMode, isTVMode } from '../core/tv';
 import type { MiniAppProps } from '../core/types';
 import { Confetti } from '../ui/Art';
 import { useStoredLevel } from '../ui/GameShell';
@@ -27,6 +27,12 @@ function computeMazePixels(): number {
   }
   const w = window.innerWidth || 1024;
   const h = window.innerHeight || 768;
+  if (isMobileMode()) {
+    if (w >= h) {
+      return Math.max(240, Math.min(360, h - 110, w - 300));
+    }
+    return Math.max(260, Math.min(400, w - 34));
+  }
   const maxByW = Math.floor(w * 0.56);
   const maxByH = Math.max(300, h - 190);
   return Math.max(300, Math.min(540, maxByW, maxByH));

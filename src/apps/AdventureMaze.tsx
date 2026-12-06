@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { awardStars } from '../core/engine';
 import { isLegacyDevice } from '../core/legacyDevice';
 import { sfx, speak, stopSpeaking } from '../core/speech';
-import { isTVMode } from '../core/tv';
+import { isMobileMode, isTVMode } from '../core/tv';
 import type { MiniAppProps } from '../core/types';
 import { Confetti } from '../ui/Art';
 import {
@@ -47,11 +47,30 @@ function computeBoardDims(cols: number, rows: number): { width: number; height: 
   if (typeof window === 'undefined') return { width: 480, height: 480 };
   const isTv = isTVMode() || document.documentElement.classList.contains('tv-mode');
   const legacy = isLegacyDevice();
-  const maxW = isTv ? 660 : legacy ? Math.min(window.innerWidth - 310, 460) : Math.min(window.innerWidth - 320, 560);
-  const maxH = isTv ? 590 : legacy ? Math.min(window.innerHeight - 210, 440) : Math.min(window.innerHeight - 200, 540);
-  const safeW = Math.max(280, maxW);
-  const safeH = Math.max(260, maxH);
-  const cell = Math.floor(Math.min(safeW / cols, safeH / rows));
+  const mobile = isMobileMode();
+  const w = window.innerWidth || 400;
+  const h = window.innerHeight || 700;
+
+  let maxW: number;
+  let maxH: number;
+  if (isTv) {
+    maxW = 660;
+    maxH = 590;
+  } else if (mobile) {
+    const landscape = w >= h;
+    maxW = landscape ? Math.min(w - 300, 420) : Math.min(w - 34, 420);
+    maxH = landscape ? Math.max(220, h - 110) : Math.min(h - 220, 420);
+  } else if (legacy) {
+    maxW = Math.min(w - 310, 460);
+    maxH = Math.min(h - 210, 440);
+  } else {
+    maxW = Math.min(w - 320, 560);
+    maxH = Math.min(h - 200, 540);
+  }
+
+  const safeW = Math.max(240, maxW);
+  const safeH = Math.max(220, maxH);
+  const cell = Math.max(18, Math.floor(Math.min(safeW / cols, safeH / rows)));
   return { width: cell * cols, height: cell * rows };
 }
 
@@ -93,11 +112,22 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
     setBoardDims(computeBoardDims(level.grid[0].length, level.grid.length));
   }, [level]);
 
-  // Responsive board sizing
+  // Responsive board sizing (including mobile orientation changes)
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const onResize = () => setBoardDims(computeBoardDims(cols, rows));
+    const onOrient = () => {
+      onResize();
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(onResize, 160);
+    };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onOrient);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onOrient);
+      if (timer) clearTimeout(timer);
+    };
   }, [cols, rows]);
 
   // Lock TV spatial nav so arrow keys drive the explorer directly

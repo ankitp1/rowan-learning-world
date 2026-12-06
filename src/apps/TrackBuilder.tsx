@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { awardStars } from '../core/engine';
 import { useBackHandler } from '../core/nav';
-import { isTVMode } from '../core/tv';
+import { isMobileMode, isTVMode } from '../core/tv';
 import { sfx, speak, stopSpeaking } from '../core/speech';
 import type { MiniAppProps } from '../core/types';
 import { Confetti, HelperAvatar } from '../ui/Art';
@@ -36,6 +36,12 @@ function computeBoardPixels(): number {
   }
   const w = window.innerWidth || 1024;
   const h = window.innerHeight || 768;
+  if (isMobileMode()) {
+    if (w >= h) {
+      return Math.max(240, Math.min(360, h - 110, w - 260));
+    }
+    return Math.max(256, Math.min(396, w - 28));
+  }
   const maxByW = Math.floor(w * 0.88);
   const maxByH = Math.max(260, h - 295);
   const cap = w >= 1200 && h >= 820 ? 500 : 396;
