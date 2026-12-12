@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { computeMathTrick } from '../apps/mathTricksLogic';
 import { fill } from '../content/generators';
 import { focusFirst } from '../core/nav';
 import { sfx, soundOut, speak, speakSound, speakThemeEncouragement, speakThemePraise, stopSpeaking } from '../core/speech';
@@ -118,6 +119,19 @@ export default function QuestionCard({ q, theme, profile, mode = 'practice', pro
   const [soundIdx, setSoundIdx] = useState<number | undefined>();
   const [joined, setJoined] = useState(false);
   const [lastPick, setLastPick] = useState<number | null>(null);
+  const [showTrick, setShowTrick] = useState(false);
+
+  const mathTrick =
+    !placement &&
+    (q.kind === 'add' || q.kind === 'sub' || q.kind === 'make10') &&
+    typeof q.a === 'number' &&
+    typeof q.b === 'number'
+      ? computeMathTrick(q.kind, q.a, q.b)
+      : null;
+
+  useEffect(() => {
+    setShowTrick(false);
+  }, [q.id]);
   const [bonusStars, setBonusStars] = useState<number | null>(null);
   const [showStarFly, setShowStarFly] = useState(false);
   const cancel = useRef<() => void>(() => {});
@@ -480,6 +494,57 @@ export default function QuestionCard({ q, theme, profile, mode = 'practice', pro
         <span className="prompt-text">{prompt}</span>
         <span className="prompt-sound-cue" aria-hidden>🔊</span>
       </div>
+
+      {mathTrick && (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', margin: '2px 0 4px' }}>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => {
+              const next = !showTrick;
+              setShowTrick(next);
+              sfx.tap();
+              if (next) void speak(mathTrick.spoken);
+            }}
+            aria-expanded={showTrick}
+            style={{
+              padding: '6px 16px',
+              fontSize: '15px',
+              minHeight: '40px',
+              background: showTrick ? '#fde047' : 'rgba(15, 23, 42, 0.72)',
+              color: showTrick ? '#0f172a' : '#fef08a',
+              border: '2px solid #fde047',
+            }}
+          >
+            🎩 {showTrick ? `Hide Trick (${mathTrick.trickName})` : `Show Math Trick! (${mathTrick.badge} ${mathTrick.trickName})`}
+          </button>
+          {showTrick && (
+            <div
+              role="note"
+              style={{
+                marginTop: '8px',
+                padding: '10px 16px',
+                maxWidth: '560px',
+                width: '100%',
+                borderRadius: '18px',
+                background: 'rgba(15, 23, 42, 0.9)',
+                border: '2px solid #fde047',
+                color: '#f8fafc',
+                textAlign: 'left',
+              }}
+            >
+              <div style={{ fontWeight: 800, fontSize: '15px', color: '#fde047', marginBottom: '4px' }}>
+                {mathTrick.badge} {mathTrick.trickName}
+              </div>
+              {mathTrick.steps.map((s, idx) => (
+                <div key={idx} style={{ fontSize: '14px', lineHeight: 1.35, marginBottom: '2px', color: '#e2e8f0' }}>
+                  {idx + 1}. {s}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="visual">{visual}</div>
 

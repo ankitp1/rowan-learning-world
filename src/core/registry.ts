@@ -75,6 +75,36 @@ export const APPS: MiniApp[] = [
     component: lazy(() => import('../apps/SneakyThief')),
   },
   {
+    id: 'frog-hop', title: 'Frog Hop Number Line', subject: 'math', icon: '🐸',
+    blurb: 'Start at the bigger number, hop on, hop back & jump by 10s',
+    skills: ['math.add.10', 'math.add.20', 'math.sub.10'],
+    component: lazy(() => import('../apps/FrogHop')),
+  },
+  {
+    id: 'make-ten-rocket', title: 'Make-a-10 Rocket', subject: 'math', icon: '🚀',
+    blurb: 'Slide fuel cells to fill a 10-frame first — fast addition trick!',
+    skills: ['math.make10', 'math.add.20'],
+    component: lazy(() => import('../apps/MakeTenRocket')),
+  },
+  {
+    id: 'twin-towers', title: 'Twin Towers', subject: 'math', icon: '🪞',
+    blurb: 'Master doubles (6+6) and Twins + 1 near-doubles (6+7)',
+    skills: ['math.add.10', 'math.add.20'],
+    component: lazy(() => import('../apps/TwinTowers')),
+  },
+  {
+    id: 'skip-speedway', title: 'Skip-Count Speedway', subject: 'math', icon: '⚡',
+    blurb: 'Count by 2s, 5s, 10s and build numbers with 10-rods & 1-cubes',
+    skills: ['math.count.20'],
+    component: lazy(() => import('../apps/SkipCountSpeedway')),
+  },
+  {
+    id: 'flash-dots', title: 'Flash Dot Detective', subject: 'math', icon: '👀',
+    blurb: 'Spot dice and Ten-Frame patterns instantly without 1-by-1 counting',
+    skills: ['math.count.10', 'math.count.20'],
+    component: lazy(() => import('../apps/FlashDotDetective')),
+  },
+  {
     id: 'tic-tac-toe', title: 'Tic-Tac-Toe', subject: 'games', icon: '❌',
     blurb: 'Play the helper or a grown-up', skills: [],
     component: lazy(() => import('../apps/TicTacToe')),
