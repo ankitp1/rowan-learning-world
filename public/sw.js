@@ -1,5 +1,5 @@
 // Rowan's Learning World Service Worker
-const CACHE = 'rlw-v21';
+const CACHE = 'rlw-v22';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();

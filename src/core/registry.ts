@@ -45,6 +45,30 @@ export const APPS: MiniApp[] = [
     component: lazy(() => import('../apps/CaptainsLog')),
   },
   {
+    id: 'word-ladder', title: 'Word Ladder Climber', subject: 'reading', icon: '🪜',
+    blurb: 'Change 1 letter at a time to climb from CAT → HAT → HOT → HUT',
+    skills: ['read.cvc.a', 'read.cvc.i', 'read.cvc.o', 'read.cvc.e', 'read.cvc.u'],
+    component: lazy(() => import('../apps/WordLadder')),
+  },
+  {
+    id: 'magic-e-wand', title: 'Magic-E Wand', subject: 'reading', icon: '🪄',
+    blurb: 'Wave the silent "e" wand to turn cap → cape, kit → kite, hop → hope!',
+    skills: ['read.silent-e'],
+    component: lazy(() => import('../apps/MagicEWand')),
+  },
+  {
+    id: 'sentence-train', title: 'Sentence Train', subject: 'reading', icon: '🚂',
+    blurb: 'Hitch word cars in order to build and read real 3–5 word sentences',
+    skills: ['read.sight', 'read.comp.sequence'],
+    component: lazy(() => import('../apps/SentenceTrain')),
+  },
+  {
+    id: 'mini-story-reader', title: 'Mini Story Reader', subject: 'reading', icon: '📖',
+    blurb: 'Read 3-page decodable picture books — tap any word if you need help!',
+    skills: ['read.sight', 'read.comp.recall'],
+    component: lazy(() => import('../apps/MiniStoryReader')),
+  },
+  {
     id: 'number-bridge', title: 'Number Bonds Bridge', subject: 'math', icon: '🌉',
     blurb: 'Fix the bridge: make 10',
     skills: ['math.make10'],
