@@ -9,6 +9,7 @@ import {
   traceTrackPath,
   TRACK_BUILDER_LEVELS,
 } from '../apps/trackBuilderLogic';
+import { setGameLevel } from '../core/db';
 import { themeById } from '../core/themes';
 import type { Profile } from '../core/types';
 
@@ -46,11 +47,11 @@ const mockProfile: Profile = {
 
 const mockTheme = themeById('pirate');
 
-describe('Track Builder Logic, Path Tracer & 24 Curated Levels', () => {
-  it('verifies all 24 curated levels start unsolved and solve cleanly with solutionRotations', () => {
-    expect(TRACK_BUILDER_LEVELS).toHaveLength(24);
+describe('Track Builder Logic, Path Tracer & 36 Curated Levels', () => {
+  it('verifies all 36 curated levels start unsolved and solve cleanly with solutionRotations', () => {
+    expect(TRACK_BUILDER_LEVELS).toHaveLength(36);
 
-    const tierCounts = { Junior: 0, Beginner: 0, Intermediate: 0, Advanced: 0 };
+    const tierCounts = { Junior: 0, Beginner: 0, Intermediate: 0, Advanced: 0, Master: 0 };
 
     for (const lvl of TRACK_BUILDER_LEVELS) {
       tierCounts[lvl.difficulty]++;
@@ -110,6 +111,7 @@ describe('Track Builder Logic, Path Tracer & 24 Curated Levels', () => {
       Beginner: 6,
       Intermediate: 6,
       Advanced: 6,
+      Master: 12,
     });
   });
 });
@@ -118,6 +120,12 @@ describe('Track Builder UI & Interactions', () => {
   afterEach(() => {
     vi.useRealTimers();
     cleanup();
+    setGameLevel('rlw.trackBuilder.rowan', 0);
+    try {
+      localStorage.removeItem('rlw.trackBuilder.done.rowan');
+    } catch {
+      // ignore
+    }
   });
 
   it('renders Track Builder board, stations, difficulty pills, and focusable option-tile track buttons', () => {
@@ -134,7 +142,7 @@ describe('Track Builder UI & Interactions', () => {
     expect(screen.getByText(/Level 1: Sunny Meadow Run/i)).toBeTruthy();
     expect(screen.getByText('START')).toBeTruthy();
     expect(screen.getByText('FINISH')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Levels \(1\/24\)/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Levels \(1\/36\)/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /🌱 Junior/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /🚂 Beginner/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /🌉 Intermediate/i })).toBeTruthy();

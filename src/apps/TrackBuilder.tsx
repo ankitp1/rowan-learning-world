@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { getGameLevel, setGameLevel } from '../core/db';
 import { awardStars } from '../core/engine';
 import { useBackHandler } from '../core/nav';
 import { isMobileMode, isTVMode } from '../core/tv';
@@ -627,8 +628,18 @@ function SteamLocomotiveSvg({
 }
 
 export default function TrackBuilder({ profile, theme, onExit, onComplete }: MiniAppProps) {
-  const [levelIndex, setLevelIndex] = useState(0);
+  const levelStoreKey = `rlw.trackBuilder.${profile.id}`;
+  const doneStoreKey = `rlw.trackBuilder.done.${profile.id}`;
+  const [levelIndex, setLevelIndex] = useState(() => {
+    const saved = getGameLevel(levelStoreKey);
+    return Math.max(0, Math.min(TRACK_BUILDER_LEVELS.length - 1, saved));
+  });
   const currentLevel = TRACK_BUILDER_LEVELS[levelIndex] || TRACK_BUILDER_LEVELS[0];
+
+  // Persist current level so Rowan always continues where he left off
+  useEffect(() => {
+    setGameLevel(levelStoreKey, levelIndex);
+  }, [levelIndex, levelStoreKey]);
 
   const [rotations, setRotations] = useState<Rotation[][]>(() =>
     cloneRotations(currentLevel.startRotations)
@@ -651,7 +662,18 @@ export default function TrackBuilder({ profile, theme, onExit, onComplete }: Min
 
   const [showLevelModal, setShowLevelModal] = useState(false);
   const [modalTierFilter, setModalTierFilter] = useState<'All' | TrackDifficulty>('All');
-  const [completedLevels, setCompletedLevels] = useState<Set<number>>(() => new Set());
+  const [completedLevels, setCompletedLevels] = useState<Set<number>>(() => {
+    try {
+      const raw = localStorage.getItem(doneStoreKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return new Set(parsed.map(Number));
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return new Set();
+  });
   const [boardPx, setBoardPx] = useState<number>(() => computeBoardPixels());
 
   const cellBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -749,7 +771,16 @@ export default function TrackBuilder({ profile, theme, onExit, onComplete }: Min
       setWon(true);
       setActiveHint(null);
       setShowWhyBox(false);
-      setCompletedLevels((prev) => new Set([...prev, currentLevel.id]));
+      setCompletedLevels((prev) => {
+        const next = new Set([...prev, currentLevel.id]);
+        try {
+          localStorage.setItem(doneStoreKey, JSON.stringify([...next]));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      setGameLevel(levelStoreKey, Math.min(TRACK_BUILDER_LEVELS.length - 1, levelIndex + 1));
       awardStars(profile.id, 5);
 
       // Adaptive Difficulty Evaluation

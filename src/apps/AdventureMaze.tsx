@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getGameLevel, setGameLevel } from '../core/db';
 import { awardStars } from '../core/engine';
 import { isLegacyDevice } from '../core/legacyDevice';
 import { sfx, speak, stopSpeaking } from '../core/speech';
@@ -78,10 +79,21 @@ const DIR_WORD: Record<Dir, string> = { N: 'up', E: 'right', S: 'down', W: 'left
 const ARROW_ROT: Record<string, number> = { '>': 0, v: 90, '<': 180, '^': 270 };
 
 export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
-  const [levelIdx, setLevelIdx] = useState(0);
+  const levelStoreKey = `rlw.adventureMaze.${profile.id}`;
+  const [levelIdx, setLevelIdx] = useState(() => {
+    const saved = getGameLevel(levelStoreKey);
+    return Math.max(0, Math.min(QUEST_LEVELS.length - 1, saved));
+  });
   const [customLevel, setCustomLevel] = useState<QuestLevel | null>(null);
   const [endlessSeed, setEndlessSeed] = useState(1);
   const [cleared, setCleared] = useState<Record<string, boolean>>(() => loadCleared());
+
+  // Persist current level index so Rowan always resumes right where he left off
+  useEffect(() => {
+    if (!customLevel) {
+      setGameLevel(levelStoreKey, levelIdx);
+    }
+  }, [customLevel, levelIdx, levelStoreKey]);
 
   const level: QuestLevel = customLevel || QUEST_LEVELS[levelIdx] || QUEST_LEVELS[0];
   const world = worldForTier(level.tier);
@@ -201,6 +213,9 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
         const nextCleared = { ...cleared, [level.id]: true };
         setCleared(nextCleared);
         saveCleared(nextCleared);
+        if (!customLevel) {
+          setGameLevel(levelStoreKey, Math.min(QUEST_LEVELS.length - 1, levelIdx + 1));
+        }
         const gemBonus = totalGems > 0 && res.state.gems.length === totalGems ? ' With all bonus gems!' : '';
         const msg = `Awesome job! You beat ${level.title}!${gemBonus}`;
         setToast(msg);
@@ -393,7 +408,7 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
               border: `2px solid ${world.accent}`,
             }}
           >
-            {world.badge} {world.worldName} · {customLevel ? 'Bonus' : `Lv ${level.number}/20`}{' '}
+            {world.badge} {world.worldName} · {customLevel ? 'Bonus' : `Lv ${level.number}/${QUEST_LEVELS.length}`}{' '}
             {mobileMenuOpen ? '▴' : '▾'}
           </button>
           <button
@@ -434,6 +449,7 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
           >
             {QUEST_WORLDS.map((w) => {
               const active = w.tier === level.tier;
+              const worldTotal = QUEST_LEVELS.filter((l) => l.tier === w.tier).length;
               const worldCleared = QUEST_LEVELS.filter((l) => l.tier === w.tier && cleared[l.id]).length;
               return (
                 <button
@@ -452,7 +468,7 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
                     border: active ? `2px solid #ffffff` : `2px solid ${w.accent}`,
                   }}
                 >
-                  {w.badge} {w.worldName} ({worldCleared}/5)
+                  {w.badge} {w.worldName} ({worldCleared}/{worldTotal})
                 </button>
               );
             })}
@@ -817,7 +833,7 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
             }}
           >
             <div style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '6px', color: '#f8fafc' }}>
-              {world.badge} Level {customLevel ? 'Bonus' : `${level.number} / 20`}
+              {world.badge} Level {customLevel ? 'Bonus' : `${level.number} / ${QUEST_LEVELS.length}`}
             </div>
             <p style={{ margin: '0 0 10px', fontSize: '0.92rem', lineHeight: 1.35, color: '#e2e8f0' }}>
               {toast}

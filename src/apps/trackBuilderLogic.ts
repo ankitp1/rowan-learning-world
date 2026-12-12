@@ -16,7 +16,7 @@ export type TileType =
   | 'pond'
   | 'empty';
 
-export type TrackDifficulty = 'Junior' | 'Beginner' | 'Intermediate' | 'Advanced';
+export type TrackDifficulty = 'Junior' | 'Beginner' | 'Intermediate' | 'Advanced' | 'Master';
 
 export const TRACK_DIFFICULTIES: {
   key: TrackDifficulty;
@@ -29,6 +29,7 @@ export const TRACK_DIFFICULTIES: {
   { key: 'Beginner', label: 'Beginner', badge: '🚂', color: '#38bdf8', range: '4×4 & 5×5 · Trees & Ponds' },
   { key: 'Intermediate', label: 'Intermediate', badge: '🌉', color: '#fbbf24', range: '5×5 · River Bridges' },
   { key: 'Advanced', label: 'Advanced', badge: '🏆', color: '#f87171', range: '6×6 · Mountain Routes' },
+  { key: 'Master', label: 'Master', badge: '👑', color: '#c084fc', range: '6×6 & 7×7 · Grand Networks' },
 ];
 
 export interface TrackCell {
@@ -516,7 +517,7 @@ interface LevelSeed {
   id: number;
   title: string;
   difficulty: TrackDifficulty;
-  size: 4 | 5 | 6;
+  size: 4 | 5 | 6 | 7;
   path: [number, number][];
   bridges?: [number, number][];
   fixedBridges?: [number, number][];
@@ -1436,6 +1437,281 @@ const LEVEL_SEEDS: LevelSeed[] = [
       { row: 3, col: 5, type: 'tree' },
       { row: 5, col: 3, type: 'rock' },
       { row: 5, col: 5, type: 'tree' },
+    ],
+  },
+  // =========================================================================
+  // MASTER TIER (Levels 25–36): 6×6 & 7×7 Grand Rail Networks
+  // =========================================================================
+  {
+    id: 25,
+    title: 'Level 25: Copper Ridge Loop',
+    difficulty: 'Master',
+    size: 6,
+    path: [
+      [0, 0], [0, 1], [1, 1], [1, 2], [0, 2], [0, 3], [0, 4], [1, 4],
+      [2, 4], [2, 3], [2, 2], [3, 2], [4, 2], [4, 3], [4, 4], [5, 4], [5, 5],
+    ],
+    bridges: [[2, 4], [3, 2]],
+    decoys: [
+      { row: 1, col: 0, type: 'curve', startRotation: 0 },
+      { row: 3, col: 4, type: 'straight', startRotation: 90 },
+      { row: 5, col: 2, type: 'curve', startRotation: 180 },
+    ],
+    scenery: [
+      { row: 3, col: 0, type: 'pond' }, { row: 3, col: 1, type: 'pond' },
+      { row: 3, col: 3, type: 'pond' }, { row: 3, col: 5, type: 'pond' },
+      { row: 0, col: 5, type: 'rock' }, { row: 5, col: 0, type: 'tree' },
+    ],
+  },
+  {
+    id: 26,
+    title: 'Level 26: Silver River Zigzag',
+    difficulty: 'Master',
+    size: 6,
+    path: [
+      [5, 0], [4, 0], [3, 0], [3, 1], [2, 1], [1, 1], [1, 0], [0, 0],
+      [0, 1], [0, 2], [1, 2], [2, 2], [2, 3], [2, 4], [3, 4], [4, 4], [4, 5], [5, 5],
+    ],
+    bridges: [[3, 0], [2, 2], [3, 4]],
+    decoys: [
+      { row: 4, col: 2, type: 'straight', startRotation: 0 },
+      { row: 0, col: 4, type: 'curve', startRotation: 90 },
+      { row: 5, col: 3, type: 'curve', startRotation: 270 },
+    ],
+    scenery: [
+      { row: 3, col: 2, type: 'pond' }, { row: 3, col: 3, type: 'pond' },
+      { row: 3, col: 5, type: 'pond' }, { row: 0, col: 5, type: 'rock' },
+      { row: 1, col: 4, type: 'tree' }, { row: 5, col: 1, type: 'rock' },
+    ],
+  },
+  {
+    id: 27,
+    title: 'Level 27: Alpine Switchback',
+    difficulty: 'Master',
+    size: 6,
+    path: [
+      [0, 5], [0, 4], [0, 3], [1, 3], [1, 2], [1, 1], [2, 1], [3, 1],
+      [3, 2], [3, 3], [3, 4], [2, 4], [2, 5], [3, 5], [4, 5], [4, 4], [4, 3], [5, 3], [5, 2],
+    ],
+    bridges: [[2, 1], [2, 4]],
+    decoys: [
+      { row: 0, col: 1, type: 'curve', startRotation: 90 },
+      { row: 4, col: 1, type: 'straight', startRotation: 0 },
+      { row: 5, col: 5, type: 'curve', startRotation: 180 },
+    ],
+    scenery: [
+      { row: 2, col: 0, type: 'pond' }, { row: 2, col: 2, type: 'pond' },
+      { row: 2, col: 3, type: 'pond' }, { row: 0, col: 0, type: 'rock' },
+      { row: 5, col: 0, type: 'tree' }, { row: 5, col: 4, type: 'rock' },
+    ],
+  },
+  {
+    id: 28,
+    title: 'Level 28: Emerald Valley Express',
+    difficulty: 'Master',
+    size: 6,
+    path: [
+      [2, 0], [1, 0], [0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [3, 2],
+      [3, 1], [4, 1], [5, 1], [5, 2], [5, 3], [4, 3], [3, 3], [2, 3],
+      [1, 3], [1, 4], [1, 5], [2, 5], [3, 5],
+    ],
+    bridges: [[2, 2], [2, 3], [2, 5]],
+    decoys: [
+      { row: 4, col: 4, type: 'curve', startRotation: 0 },
+      { row: 0, col: 4, type: 'straight', startRotation: 90 },
+      { row: 5, col: 5, type: 'curve', startRotation: 270 },
+    ],
+    scenery: [
+      { row: 2, col: 1, type: 'pond' }, { row: 2, col: 4, type: 'pond' },
+      { row: 0, col: 5, type: 'tree' }, { row: 4, col: 0, type: 'rock' },
+      { row: 5, col: 0, type: 'tree' }, { row: 4, col: 5, type: 'rock' },
+    ],
+  },
+  {
+    id: 29,
+    title: 'Level 29: Cedar Canyon Viaduct',
+    difficulty: 'Master',
+    size: 7,
+    path: [
+      [0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [2, 1], [3, 1], [4, 1],
+      [4, 2], [4, 3], [3, 3], [2, 3], [2, 4], [2, 5], [3, 5], [4, 5],
+      [5, 5], [5, 4], [6, 4], [6, 5], [6, 6],
+    ],
+    bridges: [[3, 1], [3, 3], [3, 5]],
+    decoys: [
+      { row: 1, col: 4, type: 'straight', startRotation: 0 },
+      { row: 5, col: 2, type: 'curve', startRotation: 90 },
+      { row: 0, col: 5, type: 'curve', startRotation: 180 },
+    ],
+    scenery: [
+      { row: 3, col: 0, type: 'pond' }, { row: 3, col: 2, type: 'pond' },
+      { row: 3, col: 4, type: 'pond' }, { row: 3, col: 6, type: 'pond' },
+      { row: 0, col: 6, type: 'rock' }, { row: 6, col: 0, type: 'tree' },
+      { row: 6, col: 1, type: 'rock' },
+    ],
+  },
+  {
+    id: 30,
+    title: 'Level 30: Twin Rivers Trestle',
+    difficulty: 'Master',
+    size: 7,
+    path: [
+      [6, 0], [6, 1], [5, 1], [4, 1], [3, 1], [3, 2], [3, 3], [2, 3],
+      [1, 3], [0, 3], [0, 4], [0, 5], [1, 5], [2, 5], [3, 5], [4, 5],
+      [4, 4], [5, 4], [6, 4], [6, 5], [6, 6],
+    ],
+    bridges: [[4, 1], [1, 3], [1, 5], [4, 5]],
+    decoys: [
+      { row: 2, col: 1, type: 'curve', startRotation: 0 },
+      { row: 5, col: 2, type: 'straight', startRotation: 90 },
+      { row: 2, col: 6, type: 'curve', startRotation: 270 },
+    ],
+    scenery: [
+      { row: 1, col: 0, type: 'pond' }, { row: 1, col: 2, type: 'pond' },
+      { row: 1, col: 4, type: 'pond' }, { row: 4, col: 0, type: 'pond' },
+      { row: 4, col: 2, type: 'pond' }, { row: 4, col: 6, type: 'pond' },
+      { row: 0, col: 0, type: 'rock' }, { row: 0, col: 6, type: 'tree' },
+    ],
+  },
+  {
+    id: 31,
+    title: 'Level 31: Glacier Pass Winding',
+    difficulty: 'Master',
+    size: 7,
+    path: [
+      [0, 6], [0, 5], [1, 5], [1, 4], [1, 3], [0, 3], [0, 2], [0, 1],
+      [1, 1], [2, 1], [3, 1], [3, 2], [3, 3], [4, 3], [5, 3], [5, 2],
+      [5, 1], [6, 1], [6, 2], [6, 3], [6, 4], [6, 5],
+    ],
+    bridges: [[2, 1], [4, 3]],
+    decoys: [
+      { row: 2, col: 4, type: 'straight', startRotation: 0 },
+      { row: 4, col: 5, type: 'curve', startRotation: 90 },
+      { row: 5, col: 6, type: 'curve', startRotation: 180 },
+    ],
+    scenery: [
+      { row: 2, col: 0, type: 'pond' }, { row: 2, col: 2, type: 'pond' },
+      { row: 4, col: 0, type: 'rock' }, { row: 4, col: 1, type: 'tree' },
+      { row: 4, col: 4, type: 'pond' }, { row: 2, col: 6, type: 'rock' },
+      { row: 0, col: 0, type: 'tree' },
+    ],
+  },
+  {
+    id: 32,
+    title: 'Level 32: Sunset Gorge Railway',
+    difficulty: 'Master',
+    size: 7,
+    path: [
+      [3, 0], [2, 0], [1, 0], [1, 1], [1, 2], [2, 2], [3, 2], [4, 2],
+      [5, 2], [5, 3], [5, 4], [4, 4], [3, 4], [2, 4], [1, 4], [1, 5],
+      [1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [6, 6],
+    ],
+    bridges: [[3, 2], [3, 4], [3, 6]],
+    decoys: [
+      { row: 0, col: 3, type: 'straight', startRotation: 90 },
+      { row: 6, col: 1, type: 'curve', startRotation: 0 },
+      { row: 6, col: 4, type: 'curve', startRotation: 180 },
+      { row: 4, col: 0, type: 'straight', startRotation: 0 },
+    ],
+    scenery: [
+      { row: 3, col: 1, type: 'pond' }, { row: 3, col: 3, type: 'pond' },
+      { row: 3, col: 5, type: 'pond' }, { row: 0, col: 0, type: 'rock' },
+      { row: 0, col: 6, type: 'tree' }, { row: 6, col: 0, type: 'rock' },
+    ],
+  },
+  {
+    id: 33,
+    title: 'Level 33: Redwood Spiral',
+    difficulty: 'Master',
+    size: 7,
+    path: [
+      [0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 5], [2, 5],
+      [3, 5], [4, 5], [5, 5], [5, 4], [5, 3], [5, 2], [5, 1], [4, 1],
+      [3, 1], [2, 1], [2, 2], [2, 3], [3, 3],
+    ],
+    bridges: [[3, 5], [3, 1]],
+    decoys: [
+      { row: 6, col: 2, type: 'straight', startRotation: 90 },
+      { row: 6, col: 5, type: 'curve', startRotation: 0 },
+      { row: 1, col: 2, type: 'curve', startRotation: 180 },
+      { row: 4, col: 3, type: 'straight', startRotation: 0 },
+    ],
+    scenery: [
+      { row: 3, col: 0, type: 'pond' }, { row: 3, col: 2, type: 'pond' },
+      { row: 3, col: 4, type: 'pond' }, { row: 3, col: 6, type: 'pond' },
+      { row: 0, col: 6, type: 'tree' }, { row: 6, col: 0, type: 'rock' },
+      { row: 6, col: 6, type: 'tree' },
+    ],
+  },
+  {
+    id: 34,
+    title: 'Level 34: Thunder Falls Express',
+    difficulty: 'Master',
+    size: 7,
+    path: [
+      [6, 3], [6, 2], [6, 1], [5, 1], [4, 1], [4, 2], [4, 3], [3, 3],
+      [2, 3], [2, 2], [2, 1], [1, 1], [0, 1], [0, 2], [0, 3], [0, 4],
+      [0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [5, 6],
+    ],
+    bridges: [[5, 1], [3, 3], [3, 5]],
+    decoys: [
+      { row: 5, col: 3, type: 'curve', startRotation: 90 },
+      { row: 1, col: 3, type: 'straight', startRotation: 0 },
+      { row: 6, col: 5, type: 'curve', startRotation: 270 },
+      { row: 2, col: 6, type: 'straight', startRotation: 90 },
+    ],
+    scenery: [
+      { row: 3, col: 0, type: 'pond' }, { row: 3, col: 1, type: 'pond' },
+      { row: 3, col: 2, type: 'pond' }, { row: 3, col: 4, type: 'pond' },
+      { row: 3, col: 6, type: 'pond' }, { row: 0, col: 0, type: 'rock' },
+      { row: 6, col: 0, type: 'tree' }, { row: 0, col: 6, type: 'rock' },
+    ],
+  },
+  {
+    id: 35,
+    title: 'Level 35: Starlight Viaduct',
+    difficulty: 'Master',
+    size: 7,
+    path: [
+      [0, 1], [1, 1], [1, 0], [2, 0], [3, 0], [3, 1], [3, 2], [2, 2],
+      [1, 2], [1, 3], [1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [5, 3],
+      [5, 2], [6, 2], [6, 3], [6, 4], [6, 5], [5, 5], [4, 5], [4, 6], [3, 6],
+    ],
+    bridges: [[2, 0], [2, 2], [2, 4], [5, 5]],
+    decoys: [
+      { row: 0, col: 4, type: 'curve', startRotation: 0 },
+      { row: 4, col: 1, type: 'straight', startRotation: 90 },
+      { row: 1, col: 6, type: 'curve', startRotation: 180 },
+      { row: 6, col: 0, type: 'curve', startRotation: 90 },
+    ],
+    scenery: [
+      { row: 2, col: 1, type: 'pond' }, { row: 2, col: 3, type: 'pond' },
+      { row: 2, col: 5, type: 'pond' }, { row: 0, col: 0, type: 'rock' },
+      { row: 0, col: 6, type: 'tree' }, { row: 6, col: 6, type: 'rock' },
+    ],
+  },
+  {
+    id: 36,
+    title: 'Level 36: Grand Transcontinental',
+    difficulty: 'Master',
+    size: 7,
+    path: [
+      [6, 0], [5, 0], [4, 0], [4, 1], [3, 1], [2, 1], [1, 1], [0, 1],
+      [0, 2], [0, 3], [1, 3], [2, 3], [2, 2], [3, 2], [4, 2], [5, 2],
+      [5, 3], [5, 4], [4, 4], [3, 4], [2, 4], [1, 4], [1, 5], [1, 6],
+      [2, 6], [3, 6], [4, 6], [5, 6], [6, 6],
+    ],
+    bridges: [[3, 1], [3, 2], [3, 4], [3, 6]],
+    decoys: [
+      { row: 6, col: 2, type: 'straight', startRotation: 90 },
+      { row: 0, col: 5, type: 'curve', startRotation: 90 },
+      { row: 6, col: 4, type: 'curve', startRotation: 180 },
+      { row: 4, col: 5, type: 'straight', startRotation: 0 },
+    ],
+    scenery: [
+      { row: 3, col: 0, type: 'pond' }, { row: 3, col: 3, type: 'pond' },
+      { row: 3, col: 5, type: 'pond' }, { row: 0, col: 0, type: 'rock' },
+      { row: 0, col: 6, type: 'tree' }, { row: 6, col: 1, type: 'rock' },
     ],
   },
 ];

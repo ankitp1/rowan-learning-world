@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getGameLevel, setGameLevel } from '../core/db';
 import { awardStars } from '../core/engine';
 import { useBackHandler } from '../core/nav';
 import { isTVMode } from '../core/tv';
@@ -140,8 +141,17 @@ interface SolveEval {
 }
 
 export default function RobotTurtles({ profile, theme, onExit, onComplete }: MiniAppProps) {
-  const [levelIndex, setLevelIndex] = useState(0);
+  const levelStoreKey = `rlw.robotTurtles.${profile.id}`;
+  const doneStoreKey = `rlw.robotTurtles.done.${profile.id}`;
+  const [levelIndex, setLevelIndex] = useState(() => {
+    const saved = getGameLevel(levelStoreKey);
+    return Math.max(0, Math.min(ROBOT_TURTLES_LEVELS.length - 1, saved));
+  });
   const currentLevel = ROBOT_TURTLES_LEVELS[levelIndex] || ROBOT_TURTLES_LEVELS[0];
+
+  useEffect(() => {
+    setGameLevel(levelStoreKey, levelIndex);
+  }, [levelIndex, levelStoreKey]);
 
   const [commands, setCommands] = useState<TurtleCommand[]>([]);
   const [running, setRunning] = useState(false);
@@ -153,7 +163,18 @@ export default function RobotTurtles({ profile, theme, onExit, onComplete }: Min
   const [hintInfo, setHintInfo] = useState<NextHintDetails | null>(null);
   const [showWhy, setShowWhy] = useState(false);
   const [commentary, setCommentary] = useState(currentLevel.story);
-  const [completedIds, setCompletedIds] = useState<Set<number>>(() => new Set());
+  const [completedIds, setCompletedIds] = useState<Set<number>>(() => {
+    try {
+      const raw = localStorage.getItem(doneStoreKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return new Set(parsed.map(Number));
+      }
+    } catch {
+      // ignore
+    }
+    return new Set();
+  });
   const [showLevelsModal, setShowLevelsModal] = useState(false);
   const [evalResult, setEvalResult] = useState<SolveEval | null>(null);
 
@@ -276,7 +297,16 @@ export default function RobotTurtles({ profile, theme, onExit, onComplete }: Min
       sfx.chest();
       setWon(true);
       setRunning(false);
-      setCompletedIds((prev) => new Set([...prev, currentLevel.id]));
+      setCompletedIds((prev) => {
+        const next = new Set([...prev, currentLevel.id]);
+        try {
+          localStorage.setItem(doneStoreKey, JSON.stringify([...next]));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      setGameLevel(levelStoreKey, Math.min(ROBOT_TURTLES_LEVELS.length - 1, levelIndex + 1));
       awardStars(profile.id, 5);
       onComplete?.({ correct: 1, total: 1 });
 
@@ -359,7 +389,7 @@ export default function RobotTurtles({ profile, theme, onExit, onComplete }: Min
 
       idx++;
       if (idx < frames.length) {
-        runTimerRef.current = setTimeout(stepNext, 340);
+        runTimerRef.current = setTimeout(stepNext, 450);
       } else {
         setRunning(false);
         const almostMsg =
@@ -493,6 +523,143 @@ export default function RobotTurtles({ profile, theme, onExit, onComplete }: Min
         })}
       </div>
 
+      {/* TOP PROGRAM TRACK RIBBON — Right at eye level above the board so Rowan clearly sees Done ✓ vs Now ▶ vs Next! */}
+      <div
+        style={{
+          width: '100%',
+          maxWidth: '1060px',
+          margin: '0 auto 10px',
+          background: 'rgba(15, 23, 42, 0.86)',
+          borderRadius: '20px',
+          padding: '10px 14px',
+          border: running
+            ? '3px solid #fde047'
+            : bumpStepIdx !== null
+            ? '3px solid #f87171'
+            : '2px solid rgba(148, 163, 184, 0.45)',
+          boxShadow: '0 6px 18px rgba(0,0,0,0.28)',
+          textAlign: 'left',
+        }}
+      >
+        <div className="row justify-between align-center" style={{ marginBottom: '6px', flexWrap: 'wrap', gap: '6px' }}>
+          <span style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>
+            📜 Your Program ({commands.length} steps)
+            {commands.length > 0 && !running && !won ? ' — tap a step to remove' : ''}
+          </span>
+          <div className="row align-center gap-6" style={{ flexWrap: 'wrap' }}>
+            {running && activeFrame && (
+              <span
+                style={{
+                  background: '#fde047',
+                  color: '#0f172a',
+                  fontSize: '12px',
+                  fontWeight: 900,
+                  padding: '3px 10px',
+                  borderRadius: '999px',
+                }}
+              >
+                ▶ Step {activeFrame.stepIndex + 1} of {commands.length}
+              </span>
+            )}
+            {!running && activeFrame && bumpStepIdx === null && !won && (
+              <span
+                style={{
+                  background: '#16a34a',
+                  color: '#ffffff',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  padding: '3px 10px',
+                  borderRadius: '999px',
+                }}
+              >
+                ✓ {activeFrame.stepIndex + 1} Done — add more steps!
+              </span>
+            )}
+            {bumpStepIdx !== null && (
+              <span
+                style={{
+                  background: '#dc2626',
+                  color: '#ffffff',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  padding: '3px 10px',
+                  borderRadius: '999px',
+                }}
+              >
+                🛠️ Bug at Step {bumpStepIdx + 1}! (Steps 1–{bumpStepIdx} ✓ done)
+              </span>
+            )}
+            <span
+              className="badge-pill"
+              style={{ background: '#dcfce7', color: '#166534', fontSize: '11px', fontWeight: 800 }}
+            >
+              Goal: ~{currentLevel.minCommands} steps
+            </span>
+          </div>
+        </div>
+
+        {commands.length === 0 ? (
+          <div style={{ fontSize: '14px', color: '#cbd5e1', padding: '4px 0' }}>
+            Tap <b>⬆️ Forward</b>, <b>↩️ Turn Left</b>, or <b>↪️ Turn Right</b> to build your steps, then press <b>▶ Run Code!</b>
+          </div>
+        ) : (
+          <div className="row gap-6" style={{ flexWrap: 'wrap', justifyContent: 'flex-start' }}>
+            {commands.map((cmd, i) => {
+              const meta = COMMAND_META[cmd];
+              const isBug = bumpStepIdx === i;
+              const isExecuting = running && activeFrame?.stepIndex === i;
+              const isDone =
+                won ||
+                (!isBug &&
+                  activeFrame !== null &&
+                  (running
+                    ? i < activeFrame.stepIndex
+                    : bumpStepIdx !== null
+                    ? i < bumpStepIdx
+                    : i <= activeFrame.stepIndex));
+              return (
+                <button
+                  key={`${i}-${cmd}`}
+                  className="chip-btn"
+                  onClick={() => removeCommandAt(i)}
+                  disabled={running || won}
+                  aria-label={`Step ${i + 1}: ${meta.label}${isDone ? ' (done)' : isExecuting ? ' (running now)' : ''}, tap to delete`}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '14px',
+                    fontSize: '14px',
+                    fontWeight: 800,
+                    background: isBug
+                      ? '#dc2626'
+                      : isExecuting
+                      ? '#fde047'
+                      : isDone
+                      ? '#16a34a'
+                      : meta.color,
+                    color: isExecuting ? '#0f172a' : '#ffffff',
+                    opacity: isDone && !won ? 0.85 : 1,
+                    transform: isExecuting ? 'scale(1.08)' : 'none',
+                    boxShadow: isExecuting ? '0 0 14px rgba(253, 224, 71, 0.85)' : 'none',
+                    border: isBug
+                      ? '3px solid #fef08a'
+                      : isExecuting
+                      ? '3px solid #ffffff'
+                      : isDone
+                      ? '2px solid #86efac'
+                      : '2px solid rgba(255,255,255,0.75)',
+                    minHeight: '40px',
+                  }}
+                >
+                  {isDone ? '✓ ' : isExecuting ? '▶ ' : `${i + 1}. `}
+                  {meta.icon} {meta.shortLabel}
+                  {isBug ? ' ⚠️' : ''}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* Main 2-Column Widescreen Stage */}
       <div
         style={{
@@ -599,16 +766,99 @@ export default function RobotTurtles({ profile, theme, onExit, onComplete }: Min
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Companion + Command Palette + Program Queue */}
+        {/* RIGHT COLUMN: Command Palette + Action Bar + Companion/Hint Card */}
         <div
           style={{
-            flex: '1 1 420px',
-            maxWidth: '580px',
+            flex: '1 1 380px',
+            maxWidth: '540px',
             display: 'flex',
             flexDirection: 'column',
             gap: '12px',
           }}
         >
+          {/* Command Palette (Big TV & Touch Tiles — right beside the board!) */}
+          <div
+            style={{
+              background: 'rgba(15, 23, 42, 0.68)',
+              borderRadius: '20px',
+              padding: '12px',
+              border: '2px solid rgba(255,255,255,0.22)',
+            }}
+          >
+            <div style={{ fontSize: '13px', fontWeight: 800, color: '#bae6fd', marginBottom: '8px', textAlign: 'left' }}>
+              {isTVMode() ? '🎮 Tap or Press OK to Add Commands:' : '🎮 Tap to Add Commands:'}
+            </div>
+            <div className="row justify-center gap-10" style={{ flexWrap: 'wrap' }}>
+              {(currentLevel.ice.length > 0
+                ? (['F', 'L', 'R', 'LASER'] as TurtleCommand[])
+                : (['F', 'L', 'R'] as TurtleCommand[])
+              ).map((cmd) => {
+                const meta = COMMAND_META[cmd];
+                const isSuggested = hintInfo?.command === cmd;
+                return (
+                  <button
+                    key={cmd}
+                    className="option-tile btn"
+                    onClick={() => appendCommand(cmd)}
+                    disabled={running || won}
+                    aria-label={`Add ${meta.label}`}
+                    style={{
+                      flex: '1 1 112px',
+                      minHeight: '64px',
+                      padding: '8px 10px',
+                      borderRadius: '18px',
+                      background: meta.color,
+                      color: '#fff',
+                      border: isSuggested ? '4px solid #fde047' : '2px solid rgba(255,255,255,0.8)',
+                      boxShadow: isSuggested
+                        ? '0 0 16px #fde047'
+                        : '0 4px 10px rgba(0,0,0,0.28)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '2px',
+                      fontWeight: 800,
+                    }}
+                  >
+                    <span style={{ fontSize: '22px' }}>{meta.icon}</span>
+                    <span style={{ fontSize: '13px', textShadow: '0 1px 2px rgba(0,0,0,0.4)' }}>
+                      {meta.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Action Bar: Run, Undo, Clear — right below the command buttons! */}
+          <div className="row justify-center gap-10" style={{ flexWrap: 'wrap' }}>
+            <button
+              className="btn primary big"
+              onClick={handleRunProgram}
+              disabled={running || won || commands.length === 0}
+              style={{ flex: '1 1 170px', padding: '10px 24px', fontSize: '18px', borderRadius: '24px' }}
+            >
+              {running ? '🐢 Running...' : '▶ Run Code!'}
+            </button>
+            <button
+              className="btn"
+              onClick={handleUndo}
+              disabled={running || won || commands.length === 0}
+              style={{ padding: '10px 18px', fontSize: '15px', borderRadius: '22px' }}
+            >
+              ↩ Undo
+            </button>
+            <button
+              className="btn"
+              onClick={handleClear}
+              disabled={running || won || commands.length === 0}
+              style={{ padding: '10px 18px', fontSize: '15px', borderRadius: '22px' }}
+            >
+              🗑️ Clear
+            </button>
+          </div>
+
           {/* Companion & Hint Card */}
           <div
             style={{
@@ -626,12 +876,6 @@ export default function RobotTurtles({ profile, theme, onExit, onComplete }: Min
               <div style={{ flex: 1 }}>
                 <div className="row align-center gap-8" style={{ flexWrap: 'wrap' }}>
                   <b style={{ color: '#047857', fontSize: '15px' }}>{companionName}</b>
-                  <span
-                    className="badge-pill"
-                    style={{ background: '#dcfce7', color: '#166534', fontSize: '11px', fontWeight: 800 }}
-                  >
-                    Steps: {commands.length} / {currentLevel.minCommands} opt
-                  </span>
                 </div>
                 <p style={{ margin: '3px 0 0', fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>
                   {commentary}
@@ -683,151 +927,6 @@ export default function RobotTurtles({ profile, theme, onExit, onComplete }: Min
                 ❓ <b>Why this helps:</b> {hintInfo.why}
               </div>
             )}
-          </div>
-
-          {/* Command Palette (4 Big TV & Touch Tiles) */}
-          <div
-            style={{
-              background: 'rgba(15, 23, 42, 0.6)',
-              borderRadius: '20px',
-              padding: '12px',
-              border: '2px solid rgba(255,255,255,0.18)',
-            }}
-          >
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#bae6fd', marginBottom: '8px', textAlign: 'left' }}>
-              {isTVMode() ? '🎮 Tap or Press OK to Add Commands:' : '🎮 Tap to Add Commands:'}
-            </div>
-            <div className="row justify-center gap-10" style={{ flexWrap: 'wrap' }}>
-              {(currentLevel.ice.length > 0
-                ? (['F', 'L', 'R', 'LASER'] as TurtleCommand[])
-                : (['F', 'L', 'R'] as TurtleCommand[])
-              ).map((cmd) => {
-                const meta = COMMAND_META[cmd];
-                const isSuggested = hintInfo?.command === cmd;
-                return (
-                  <button
-                    key={cmd}
-                    className="option-tile btn"
-                    onClick={() => appendCommand(cmd)}
-                    disabled={running || won}
-                    aria-label={`Add ${meta.label}`}
-                    style={{
-                      flex: '1 1 112px',
-                      minHeight: '64px',
-                      padding: '8px 10px',
-                      borderRadius: '18px',
-                      background: meta.color,
-                      color: '#fff',
-                      border: isSuggested ? '4px solid #fde047' : '2px solid rgba(255,255,255,0.8)',
-                      boxShadow: isSuggested
-                        ? '0 0 16px #fde047'
-                        : '0 4px 10px rgba(0,0,0,0.28)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '2px',
-                      fontWeight: 800,
-                    }}
-                  >
-                    <span style={{ fontSize: '22px' }}>{meta.icon}</span>
-                    <span style={{ fontSize: '13px', textShadow: '0 1px 2px rgba(0,0,0,0.4)' }}>
-                      {meta.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Program Queue Strip */}
-          <div
-            style={{
-              background: 'rgba(15, 23, 42, 0.72)',
-              borderRadius: '20px',
-              padding: '12px 14px',
-              border: '2px solid rgba(148, 163, 184, 0.35)',
-              minHeight: '82px',
-              textAlign: 'left',
-            }}
-          >
-            <div className="row justify-between align-center" style={{ marginBottom: '6px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 800, color: '#e2e8f0' }}>
-                📜 Your Program ({commands.length} steps) — tap any step to remove:
-              </span>
-              {bumpStepIdx !== null && (
-                <span style={{ fontSize: '12px', fontWeight: 800, color: '#fca5a5' }}>
-                  🛠️ Bug at Step {bumpStepIdx + 1}!
-                </span>
-              )}
-            </div>
-
-            {commands.length === 0 ? (
-              <div style={{ fontSize: '13px', color: '#94a3b8', padding: '8px 0' }}>
-                No commands yet — pick <b>⬆️ Forward</b>, <b>↩️ Turn Left</b>, or <b>↪️ Turn Right</b> above!
-              </div>
-            ) : (
-              <div className="row gap-6" style={{ flexWrap: 'wrap' }}>
-                {commands.map((cmd, i) => {
-                  const meta = COMMAND_META[cmd];
-                  const isExecuting = running && activeFrame?.stepIndex === i;
-                  const isBug = bumpStepIdx === i;
-                  return (
-                    <button
-                      key={`${i}-${cmd}`}
-                      className="chip-btn"
-                      onClick={() => removeCommandAt(i)}
-                      disabled={running || won}
-                      aria-label={`Step ${i + 1}: ${meta.label}, tap to delete`}
-                      style={{
-                        padding: '5px 10px',
-                        borderRadius: '14px',
-                        fontSize: '13px',
-                        fontWeight: 800,
-                        background: isBug ? '#dc2626' : isExecuting ? '#fde047' : meta.color,
-                        color: isExecuting ? '#0f172a' : '#fff',
-                        border: isBug
-                          ? '3px solid #fef08a'
-                          : isExecuting
-                          ? '3px solid #fff'
-                          : '2px solid rgba(255,255,255,0.7)',
-                        minHeight: '36px',
-                      }}
-                    >
-                      {i + 1}. {meta.icon} {meta.shortLabel} {isBug ? '⚠️' : ''}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Action Bar: Run, Undo, Clear */}
-          <div className="row justify-center gap-10" style={{ flexWrap: 'wrap' }}>
-            <button
-              className="btn primary big"
-              onClick={handleRunProgram}
-              disabled={running || won || commands.length === 0}
-              style={{ padding: '10px 28px', fontSize: '18px', borderRadius: '24px' }}
-            >
-              ▶ Run Code!
-            </button>
-            <button
-              className="btn"
-              onClick={handleUndo}
-              disabled={running || won || commands.length === 0}
-              style={{ padding: '10px 18px', fontSize: '15px', borderRadius: '22px' }}
-            >
-              ↩ Undo
-            </button>
-            <button
-              className="btn"
-              onClick={handleClear}
-              disabled={running || won || commands.length === 0}
-              style={{ padding: '10px 18px', fontSize: '15px', borderRadius: '22px' }}
-            >
-              🗑️ Clear
-            </button>
           </div>
         </div>
       </div>
