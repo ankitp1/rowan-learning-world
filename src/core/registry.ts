@@ -6,6 +6,31 @@ import type { MiniApp } from './types';
  * entry here. The hub, missions, Parent Mode toggles and reports pick it up.
  */
 export const APPS: MiniApp[] = [
+  // ---- Reading Island (New Reading Accelerators first, in skill order!) ----
+  {
+    id: 'word-ladder', title: 'Word Ladder Climber', subject: 'reading', icon: '🪜',
+    blurb: 'Change 1 letter at a time to climb from CAT → HAT → HOT → HUT',
+    skills: ['read.cvc.a', 'read.cvc.i', 'read.cvc.o', 'read.cvc.e', 'read.cvc.u'],
+    component: lazy(() => import('../apps/WordLadder')),
+  },
+  {
+    id: 'magic-e-wand', title: 'Magic-E Wand', subject: 'reading', icon: '🪄',
+    blurb: 'Wave the silent "e" wand to turn cap → cape, kit → kite, hop → hope!',
+    skills: ['read.silent-e'],
+    component: lazy(() => import('../apps/MagicEWand')),
+  },
+  {
+    id: 'sentence-train', title: 'Sentence Train', subject: 'reading', icon: '🚂',
+    blurb: 'Hitch word cars in order to build and read real 3–5 word sentences',
+    skills: ['read.sight', 'read.comp.sequence'],
+    component: lazy(() => import('../apps/SentenceTrain')),
+  },
+  {
+    id: 'mini-story-reader', title: 'Mini Story Reader', subject: 'reading', icon: '📖',
+    blurb: 'Read 3-page decodable picture books — tap any word if you need help!',
+    skills: ['read.sight', 'read.comp.recall'],
+    component: lazy(() => import('../apps/MiniStoryReader')),
+  },
   {
     id: 'word-builder', title: 'Word Builder', subject: 'reading', icon: '🔤',
     blurb: 'Build words from letters',
@@ -45,59 +70,13 @@ export const APPS: MiniApp[] = [
     component: lazy(() => import('../apps/CaptainsLog')),
   },
   {
-    id: 'word-ladder', title: 'Word Ladder Climber', subject: 'reading', icon: '🪜',
-    blurb: 'Change 1 letter at a time to climb from CAT → HAT → HOT → HUT',
-    skills: ['read.cvc.a', 'read.cvc.i', 'read.cvc.o', 'read.cvc.e', 'read.cvc.u'],
-    component: lazy(() => import('../apps/WordLadder')),
-  },
-  {
-    id: 'magic-e-wand', title: 'Magic-E Wand', subject: 'reading', icon: '🪄',
-    blurb: 'Wave the silent "e" wand to turn cap → cape, kit → kite, hop → hope!',
-    skills: ['read.silent-e'],
-    component: lazy(() => import('../apps/MagicEWand')),
-  },
-  {
-    id: 'sentence-train', title: 'Sentence Train', subject: 'reading', icon: '🚂',
-    blurb: 'Hitch word cars in order to build and read real 3–5 word sentences',
-    skills: ['read.sight', 'read.comp.sequence'],
-    component: lazy(() => import('../apps/SentenceTrain')),
-  },
-  {
-    id: 'mini-story-reader', title: 'Mini Story Reader', subject: 'reading', icon: '📖',
-    blurb: 'Read 3-page decodable picture books — tap any word if you need help!',
-    skills: ['read.sight', 'read.comp.recall'],
-    component: lazy(() => import('../apps/MiniStoryReader')),
-  },
-  {
-    id: 'number-bridge', title: 'Number Bonds Bridge', subject: 'math', icon: '🌉',
-    blurb: 'Fix the bridge: make 10',
-    skills: ['math.make10'],
-    component: lazy(() => import('../apps/NumberBridge')),
-  },
-  {
     id: 'mystery-story', title: 'The Missing Map', subject: 'reading', icon: '🔍', place: 'mystery',
     blurb: 'Read, find clues, solve the case',
     skills: ['read.comp.recall', 'read.comp.sequence', 'read.comp.infer'],
     component: lazy(() => import('../apps/MysteryStory')),
   },
-  {
-    id: 'coin-count', title: 'Coin Count', subject: 'math', icon: '🪙',
-    blurb: 'Count and compare piles',
-    skills: ['math.count.10', 'math.count.20', 'math.compare'],
-    component: lazy(() => import('../apps/CoinCount')),
-  },
-  {
-    id: 'treasure-add', title: 'Treasure Add', subject: 'math', icon: '🧰',
-    blurb: 'Add to fill the chest',
-    skills: ['math.add.5', 'math.add.10', 'math.make10', 'math.add.20'],
-    component: lazy(() => import('../apps/TreasureAdd')),
-  },
-  {
-    id: 'sneaky-thief', title: 'Sneaky Thief', subject: 'math', icon: '🐦',
-    blurb: 'How many are left?',
-    skills: ['math.sub.5', 'math.sub.10', 'math.sub.20'],
-    component: lazy(() => import('../apps/SneakyThief')),
-  },
+
+  // ---- Math Island (New Math Tricks games first, in skill order!) ----
   {
     id: 'frog-hop', title: 'Frog Hop Number Line', subject: 'math', icon: '🐸',
     blurb: 'Start at the bigger number, hop on, hop back & jump by 10s',
@@ -127,6 +106,30 @@ export const APPS: MiniApp[] = [
     blurb: 'Spot dice and Ten-Frame patterns instantly without 1-by-1 counting',
     skills: ['math.count.10', 'math.count.20'],
     component: lazy(() => import('../apps/FlashDotDetective')),
+  },
+  {
+    id: 'number-bridge', title: 'Number Bonds Bridge', subject: 'math', icon: '🌉',
+    blurb: 'Fix the bridge: make 10',
+    skills: ['math.make10'],
+    component: lazy(() => import('../apps/NumberBridge')),
+  },
+  {
+    id: 'coin-count', title: 'Coin Count', subject: 'math', icon: '🪙',
+    blurb: 'Count and compare piles',
+    skills: ['math.count.10', 'math.count.20', 'math.compare'],
+    component: lazy(() => import('../apps/CoinCount')),
+  },
+  {
+    id: 'treasure-add', title: 'Treasure Add', subject: 'math', icon: '🧰',
+    blurb: 'Add to fill the chest',
+    skills: ['math.add.5', 'math.add.10', 'math.make10', 'math.add.20'],
+    component: lazy(() => import('../apps/TreasureAdd')),
+  },
+  {
+    id: 'sneaky-thief', title: 'Sneaky Thief', subject: 'math', icon: '🐦',
+    blurb: 'How many are left?',
+    skills: ['math.sub.5', 'math.sub.10', 'math.sub.20'],
+    component: lazy(() => import('../apps/SneakyThief')),
   },
   {
     id: 'tic-tac-toe', title: 'Tic-Tac-Toe', subject: 'games', icon: '❌',
