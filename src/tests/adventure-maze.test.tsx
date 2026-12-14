@@ -8,13 +8,13 @@ import {
   stepQuest,
 } from '../apps/adventureMazeEngine';
 
-describe('Maze Quest engine & all 30 curated levels', () => {
-  it('has 30 unique levels spanning all 5 worlds', () => {
-    expect(QUEST_LEVELS).toHaveLength(30);
+describe('Maze Quest engine & all 50 curated levels', () => {
+  it('has 50 unique levels spanning all 7 worlds', () => {
+    expect(QUEST_LEVELS).toHaveLength(50);
     const ids = new Set(QUEST_LEVELS.map((l) => l.id));
-    expect(ids.size).toBe(30);
+    expect(ids.size).toBe(50);
     for (const w of QUEST_WORLDS) {
-      const expected = w.tier === 'Master' ? 10 : 5;
+      const expected = w.tier === 'Master' || w.tier === 'Grandmaster' || w.tier === 'Mythic' ? 10 : 5;
       expect(QUEST_LEVELS.filter((l) => l.tier === w.tier)).toHaveLength(expected);
     }
   });

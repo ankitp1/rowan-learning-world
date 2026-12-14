@@ -8,7 +8,14 @@ export const STEP: Record<Dir, [number, number]> = {
   W: [-1, 0],
 };
 
-export type QuestTier = 'Junior' | 'Beginner' | 'Intermediate' | 'Advanced' | 'Master';
+export type QuestTier =
+  | 'Junior'
+  | 'Beginner'
+  | 'Intermediate'
+  | 'Advanced'
+  | 'Master'
+  | 'Grandmaster'
+  | 'Mythic';
 
 export interface QuestWorldTheme {
   tier: QuestTier;
@@ -83,6 +90,30 @@ export const QUEST_WORLDS: QuestWorldTheme[] = [
     floorB: '#1a1036',
     bgTint: '#0b061a',
     mechanicsLabel: 'Triple Keys, Twin Portals & Master Trials',
+  },
+  {
+    tier: 'Grandmaster',
+    worldName: 'Dragon Peak',
+    badge: '🐉',
+    accent: '#f97316',
+    wallFill: '#7c2d12',
+    wallStroke: '#ea580c',
+    floorA: '#1c0f0a',
+    floorB: '#26140d',
+    bgTint: '#120905',
+    mechanicsLabel: '13×13 & 15×15 Multi-Key Labyrinths',
+  },
+  {
+    tier: 'Mythic',
+    worldName: 'Mythic Labyrinth',
+    badge: '👑',
+    accent: '#eab308',
+    wallFill: '#422006',
+    wallStroke: '#ca8a04',
+    floorA: '#161108',
+    floorB: '#1f180b',
+    bgTint: '#0d0a04',
+    mechanicsLabel: '15×15 Ultimate 3-Key & Portal Gauntlets',
   },
 ];
 
@@ -1050,6 +1081,8 @@ export function generateEndlessQuest(tier: QuestTier, seed: number): QuestLevel 
     Intermediate: 11,
     Advanced: 13,
     Master: 13,
+    Grandmaster: 15,
+    Mythic: 15,
   };
   const N = sizeMap[tier];
 
@@ -1178,3 +1211,201 @@ export function generateEndlessQuest(tier: QuestTier, seed: number): QuestLevel 
   // Fallback to a curated level of the same tier (guaranteed solvable)
   return QUEST_LEVELS.find((l) => l.tier === tier) || QUEST_LEVELS[0];
 }
+
+interface HardMazeSpec {
+  id: string;
+  number: number;
+  tier: 'Grandmaster' | 'Mythic';
+  title: string;
+  challengeTag: string;
+  tip: string;
+  size: 13 | 15;
+  seed: number;
+  keysCount: 1 | 2 | 3;
+  portalsCount: 1 | 2;
+  hasSwitch: boolean;
+  iceCount: number;
+}
+
+const HARD_MAZE_SPECS: HardMazeSpec[] = [
+  // World 6: Dragon Peak (Grandmaster, Levels 31-40)
+  { id: 'w6-1', number: 31, tier: 'Grandmaster', title: 'Dragon Gatehouse', challengeTag: '🐉🔑🔑 13×13 Twin Keys', tip: 'Explore the deep dragon corridors to find both Gold and Ruby keys!', size: 13, seed: 6101, keysCount: 2, portalsCount: 1, hasSwitch: false, iceCount: 0 },
+  { id: 'w6-2', number: 32, tier: 'Grandmaster', title: 'Ember Bridges', challengeTag: '🐉🔘🔑 13×13 Switch', tip: 'Flip the magma switch to raise the dragon bridge before heading to the castle!', size: 13, seed: 6209, keysCount: 2, portalsCount: 1, hasSwitch: true, iceCount: 0 },
+  { id: 'w6-3', number: 33, tier: 'Grandmaster', title: 'Wyvern Warps', challengeTag: '🐉🌀🌀 13×13 Dual Warp', tip: 'Chain both purple and cyan portals across the dragon cliffs!', size: 13, seed: 6317, keysCount: 2, portalsCount: 2, hasSwitch: false, iceCount: 2 },
+  { id: 'w6-4', number: 34, tier: 'Grandmaster', title: 'Obsidian Vault', challengeTag: '🐉🔑🔑🔑 13×13 3-Key', tip: 'Unlock Gold, Ruby, and Sapphire gates deep inside the vault!', size: 13, seed: 6425, keysCount: 3, portalsCount: 1, hasSwitch: false, iceCount: 2 },
+  { id: 'w6-5', number: 35, tier: 'Grandmaster', title: 'Frostfire Ridge', challengeTag: '🐉❄️🔘 13×13 Ice+Switch', tip: 'Slide past the icy ridge, hit the switch, and claim the dragon keys!', size: 13, seed: 6533, keysCount: 2, portalsCount: 1, hasSwitch: true, iceCount: 5 },
+  { id: 'w6-6', number: 36, tier: 'Grandmaster', title: 'Twin Spire Cavern', challengeTag: '🐉🌀🔑🔑🔑 15×15 Spire', tip: 'Welcome to 15×15! Use both portals to hunt down all 3 keys!', size: 15, seed: 6641, keysCount: 3, portalsCount: 2, hasSwitch: false, iceCount: 3 },
+  { id: 'w6-7', number: 37, tier: 'Grandmaster', title: 'Lava Crossing', challengeTag: '🐉🔘🌀 15×15 Crossing', tip: 'Find the hidden switch in the far corner to raise the castle bridge!', size: 15, seed: 6749, keysCount: 2, portalsCount: 2, hasSwitch: true, iceCount: 3 },
+  { id: 'w6-8', number: 38, tier: 'Grandmaster', title: 'Cinder Glacier', challengeTag: '🐉❄️🔑🔑 15×15 Ice', tip: 'Navigate the wide 15×15 glacier maze using ice slides and portals!', size: 15, seed: 6857, keysCount: 2, portalsCount: 2, hasSwitch: true, iceCount: 7 },
+  { id: 'w6-9', number: 39, tier: 'Grandmaster', title: 'Drake Citadel', challengeTag: '🐉🔑🔑🔑🔘 15×15 Citadel', tip: 'Three keys AND a switch bridge stand between you and the castle!', size: 15, seed: 6965, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 4 },
+  { id: 'w6-10', number: 40, tier: 'Grandmaster', title: 'Dragon King Keep', challengeTag: '🐉👑 15×15 Boss Maze', tip: 'Conquer Dragon Peak with every skill you have learned!', size: 15, seed: 7073, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 6 },
+
+  // World 7: Mythic Labyrinth (Mythic, Levels 41-50)
+  { id: 'w7-1', number: 41, tier: 'Mythic', title: 'Hall of Echoes', challengeTag: '👑🔑🔑🔑 15×15 Mythic', tip: 'A giant 15×15 mythic labyrinth — grab all 3 keys and trace your path!', size: 15, seed: 8103, keysCount: 3, portalsCount: 2, hasSwitch: false, iceCount: 4 },
+  { id: 'w7-2', number: 42, tier: 'Mythic', title: 'Starlight Switches', challengeTag: '👑🔘🌀🌀 15×15 Switches', tip: 'Warp across chambers to toggle the mythic bridge and grab every key!', size: 15, seed: 8211, keysCount: 2, portalsCount: 2, hasSwitch: true, iceCount: 5 },
+  { id: 'w7-3', number: 43, tier: 'Mythic', title: 'Crystal Mirror', challengeTag: '👑❄️🌀🔑 15×15 Mirror', tip: 'Slippery crystal corridors paired with twin portals!', size: 15, seed: 8319, keysCount: 3, portalsCount: 2, hasSwitch: false, iceCount: 8 },
+  { id: 'w7-4', number: 44, tier: 'Mythic', title: 'Golden Catacombs', challengeTag: '👑🔑🔑🔑🔘 15×15 Vault', tip: 'Deep in the catacombs: 3 keys, 2 portal pairs, and a drawbridge!', size: 15, seed: 8427, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 4 },
+  { id: 'w7-5', number: 45, tier: 'Mythic', title: 'Phoenix Passage', challengeTag: '👑🔘❄️🔑 15×15 Trial', tip: 'Master both ice slides and lava bridges in one giant maze!', size: 15, seed: 8535, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 7 },
+  { id: 'w7-6', number: 46, tier: 'Mythic', title: 'Aether Nexus', challengeTag: '👑🌀🌀🔑🔑🔑 15×15 Nexus', tip: 'Use the twin warp nexus to reach locked vaults across the board!', size: 15, seed: 8643, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 6 },
+  { id: 'w7-7', number: 47, tier: 'Mythic', title: 'Titan Bridge', challengeTag: '👑🔘🔑🔑🔑 15×15 Titan', tip: 'Every key is tucked in a different wing of the Titan Labyrinth!', size: 15, seed: 8751, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 5 },
+  { id: 'w7-8', number: 48, tier: 'Mythic', title: 'Glacier Crown', challengeTag: '👑❄️❄️🔑🔑🔑 15×15 Ice', tip: 'Watch your footing on the frozen mythic floors!', size: 15, seed: 8859, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 9 },
+  { id: 'w7-9', number: 49, tier: 'Mythic', title: 'Celestial Gauntlet', challengeTag: '👑🌌🔑🔑🔑 15×15 Gauntlet', tip: 'One step from the crown — solve all 3 keys, portals, ice, and switch!', size: 15, seed: 8967, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 8 },
+  { id: 'w7-10', number: 50, tier: 'Mythic', title: 'Rowan’s Mythic Crown', challengeTag: '👑🏆 Level 50 Finale', tip: 'The ultimate 15×15 Mythic Crown challenge — only true Maze Masters reach here!', size: 15, seed: 9075, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 9 },
+];
+
+function buildCuratedHardMaze(spec: HardMazeSpec): QuestLevel {
+  const N = spec.size;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    let t = (spec.seed + attempt * 997) >>> 0;
+    const rng = () => {
+      t += 0x6d2b79f5;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+
+    const g: string[][] = Array.from({ length: N }, () => Array<string>(N).fill('#'));
+    const vis: boolean[][] = Array.from({ length: N }, () => Array<boolean>(N).fill(false));
+    const stack: [number, number][] = [[1, 1]];
+    g[1][1] = '.';
+    vis[1][1] = true;
+
+    while (stack.length > 0) {
+      const [cx, cy] = stack[stack.length - 1];
+      const opts: [number, number, number, number][] = [];
+      const deltas: [number, number][] = [[0, -2], [2, 0], [0, 2], [-2, 0]];
+      for (let i = 0; i < deltas.length; i++) {
+        const nx = cx + deltas[i][0];
+        const ny = cy + deltas[i][1];
+        if (nx > 0 && ny > 0 && nx < N - 1 && ny < N - 1 && !vis[ny][nx]) {
+          opts.push([nx, ny, cx + deltas[i][0] / 2, cy + deltas[i][1] / 2]);
+        }
+      }
+      if (!opts.length) { stack.pop(); continue; }
+      const pick = opts[Math.floor(rng() * opts.length)];
+      g[pick[3]][pick[2]] = '.';
+      g[pick[1]][pick[0]] = '.';
+      vis[pick[1]][pick[0]] = true;
+      stack.push([pick[0], pick[1]]);
+    }
+
+    // Add 3 strategic loops for rich branching routes
+    for (let k = 0; k < 3; k++) {
+      const rx = 2 + Math.floor(rng() * (N - 4));
+      const ry = 2 + Math.floor(rng() * (N - 4));
+      if (g[ry][rx] === '#') {
+        if ((g[ry][rx - 1] === '.' && g[ry][rx + 1] === '.') || (g[ry - 1][rx] === '.' && g[ry + 1][rx] === '.')) {
+          g[ry][rx] = '.';
+        }
+      }
+    }
+
+    g[1][1] = 'S';
+    g[N - 2][N - 2] = 'E';
+
+    // Find shortest path from S to E on the bare maze so we can place gates right on the approach to E!
+    const bareLevel: QuestLevel = {
+      id: spec.id,
+      number: spec.number,
+      tier: spec.tier,
+      title: spec.title,
+      challengeTag: spec.challengeTag,
+      tip: spec.tip,
+      grid: g.map((r) => r.join('')),
+    };
+    const baseSol = solveQuest(bareLevel);
+    if (!baseSol || baseSol.length < 16) continue;
+
+    // Collect candidate open cells away from S and E
+    const openCells: { x: number; y: number }[] = [];
+    for (let y = 1; y < N - 1; y++) {
+      for (let x = 1; x < N - 1; x++) {
+        if (g[y][x] === '.' && (x + y > 3) && !(x === N - 2 && y === N - 2)) {
+          openCells.push({ x, y });
+        }
+      }
+    }
+    const takeFar = () => {
+      if (!openCells.length) return null;
+      const idx = Math.floor(rng() * openCells.length);
+      return openCells.splice(idx, 1)[0];
+    };
+
+    // Place gates near the end of the solution path (before E) and keys in other branches!
+    const gateSymbols = ['G', 'R', 'B'].slice(0, spec.keysCount);
+    const keySymbols = ['k', 'r', 'b'].slice(0, spec.keysCount);
+    const reserved = new Set<string>(['1,1', `${N - 2},${N - 2}`]);
+
+    for (let gi = 0; gi < gateSymbols.length; gi++) {
+      const stepIdx = Math.max(2, baseSol.length - 2 - gi * 2);
+      const cell = baseSol[stepIdx];
+      const ck = `${cell.x},${cell.y}`;
+      if (g[cell.y][cell.x] === '.' && !reserved.has(ck)) {
+        g[cell.y][cell.x] = gateSymbols[gi];
+        reserved.add(ck);
+        // Remove from openCells
+        const oi = openCells.findIndex((p) => p.x === cell.x && p.y === cell.y);
+        if (oi >= 0) openCells.splice(oi, 1);
+      }
+    }
+
+    if (spec.hasSwitch) {
+      const swGateIdx = Math.max(2, baseSol.length - 2 - gateSymbols.length * 2);
+      const cell = baseSol[swGateIdx];
+      const ck = `${cell.x},${cell.y}`;
+      if (g[cell.y][cell.x] === '.' && !reserved.has(ck)) {
+        g[cell.y][cell.x] = '=';
+        reserved.add(ck);
+        const oi = openCells.findIndex((p) => p.x === cell.x && p.y === cell.y);
+        if (oi >= 0) openCells.splice(oi, 1);
+      }
+      const sw = takeFar();
+      if (sw) g[sw.y][sw.x] = 'w';
+    }
+
+    for (let ki = 0; ki < keySymbols.length; ki++) {
+      const spot = takeFar();
+      if (spot) g[spot.y][spot.x] = keySymbols[ki];
+    }
+
+    for (let pi = 0; pi < spec.portalsCount; pi++) {
+      const p1 = takeFar();
+      const p2 = takeFar();
+      const sym = pi === 0 ? '1' : '2';
+      if (p1 && p2) {
+        g[p1.y][p1.x] = sym;
+        g[p2.y][p2.x] = sym;
+      }
+    }
+
+    for (let ii = 0; ii < spec.iceCount; ii++) {
+      const ice = takeFar();
+      if (ice) g[ice.y][ice.x] = '~';
+    }
+
+    // 3 Bonus Gems
+    for (let gi = 0; gi < 3; gi++) {
+      const gem = takeFar();
+      if (gem) g[gem.y][gem.x] = '*';
+    }
+
+    const candidate: QuestLevel = {
+      id: spec.id,
+      number: spec.number,
+      tier: spec.tier,
+      title: spec.title,
+      challengeTag: spec.challengeTag,
+      tip: spec.tip,
+      grid: g.map((r) => r.join('')),
+    };
+
+    const sol = solveQuest(candidate);
+    if (sol && sol.length >= 16) {
+      return candidate;
+    }
+  }
+
+  return generateEndlessQuest(spec.tier, spec.seed);
+}
+
+QUEST_LEVELS.push(...HARD_MAZE_SPECS.map(buildCuratedHardMaze));

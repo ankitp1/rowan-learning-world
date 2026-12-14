@@ -35,14 +35,25 @@ function RoundInner({
   const customMakeRef = useRef(customMakeQuestion);
   customMakeRef.current = customMakeQuestion;
 
-  const gen = (): Question => {
+  const gen = (qIndex: number): Question => {
     if (customMakeRef.current) return customMakeRef.current(avoid.current);
     const states = statesOf(profile.id);
+    // Rowan's request: Math rounds start with the hardest questions and taper down to easy!
+    if (app.subject === 'math' && app.skills.length > 0) {
+      const progress = total > 1 ? qIndex / (total - 1) : 1; // 0 (start = hard) -> 1 (end = easy)
+      const skillIdx = Math.max(
+        0,
+        Math.min(app.skills.length - 1, Math.round((1 - progress) * (app.skills.length - 1)))
+      );
+      const skillId = app.skills[skillIdx];
+      const d: 0 | 1 | 2 = progress < 0.35 ? 2 : progress < 0.7 ? 1 : 0;
+      return makeQuestion(skillId, { difficulty: d, avoid: avoid.current });
+    }
     const p = pickSkill(profile, app.subject, app.skills, { frustrated: tracker.current.frustrated, states });
     const d = tracker.current.difficulty(baseDifficulty(p.skillId, states));
     return makeQuestion(p.skillId, { difficulty: d, avoid: avoid.current });
   };
-  const [q, setQ] = useState<Question>(gen);
+  const [q, setQ] = useState<Question>(() => gen(0));
   const [proactive, setProactive] = useState(false);
   const [index, setIndex] = useState(0);
   const [right, setRight] = useState(0);
@@ -66,7 +77,7 @@ function RoundInner({
     if (index + 1 >= total) { setDone(true); return; }
     setProactive(tracker.current.proactiveHint);
     setIndex(index + 1);
-    setQ(gen());
+    setQ(gen(index + 1));
   };
 
   useEffect(() => {

@@ -16,7 +16,14 @@ export type TileType =
   | 'pond'
   | 'empty';
 
-export type TrackDifficulty = 'Junior' | 'Beginner' | 'Intermediate' | 'Advanced' | 'Master';
+export type TrackDifficulty =
+  | 'Junior'
+  | 'Beginner'
+  | 'Intermediate'
+  | 'Advanced'
+  | 'Master'
+  | 'Grandmaster'
+  | 'Legend';
 
 export const TRACK_DIFFICULTIES: {
   key: TrackDifficulty;
@@ -30,6 +37,8 @@ export const TRACK_DIFFICULTIES: {
   { key: 'Intermediate', label: 'Intermediate', badge: '🌉', color: '#fbbf24', range: '5×5 · River Bridges' },
   { key: 'Advanced', label: 'Advanced', badge: '🏆', color: '#f87171', range: '6×6 · Mountain Routes' },
   { key: 'Master', label: 'Master', badge: '👑', color: '#c084fc', range: '6×6 & 7×7 · Grand Networks' },
+  { key: 'Grandmaster', label: 'Grandmaster', badge: '🔥', color: '#f97316', range: '7×7 · Multi-Bridge Mazes' },
+  { key: 'Legend', label: 'Legend', badge: '💎', color: '#22d3ee', range: '8×8 · Epic Rail Empires' },
 ];
 
 export interface TrackCell {
@@ -517,7 +526,7 @@ interface LevelSeed {
   id: number;
   title: string;
   difficulty: TrackDifficulty;
-  size: 4 | 5 | 6 | 7;
+  size: 4 | 5 | 6 | 7 | 8;
   path: [number, number][];
   bridges?: [number, number][];
   fixedBridges?: [number, number][];
@@ -1716,4 +1725,153 @@ const LEVEL_SEEDS: LevelSeed[] = [
   },
 ];
 
-export const TRACK_BUILDER_LEVELS: TrackLevel[] = LEVEL_SEEDS.map(buildLevel);
+interface HardTrackSpec {
+  id: number;
+  title: string;
+  difficulty: 'Grandmaster' | 'Legend';
+  size: 7 | 8;
+  seed: number;
+  targetLen: number;
+  decoyCount: number;
+}
+
+const HARD_TRACK_SPECS: HardTrackSpec[] = [
+  // Grandmaster (Levels 37-46, 7x7)
+  { id: 37, title: 'Level 37: Iron Ridge Switchback', difficulty: 'Grandmaster', size: 7, seed: 3701, targetLen: 22, decoyCount: 4 },
+  { id: 38, title: 'Level 38: Stormy Creek Trestle', difficulty: 'Grandmaster', size: 7, seed: 3809, targetLen: 23, decoyCount: 4 },
+  { id: 39, title: 'Level 39: Sapphire Gorge Loop', difficulty: 'Grandmaster', size: 7, seed: 3917, targetLen: 24, decoyCount: 5 },
+  { id: 40, title: 'Level 40: Wolf Canyon Express', difficulty: 'Grandmaster', size: 7, seed: 4025, targetLen: 24, decoyCount: 5 },
+  { id: 41, title: 'Level 41: Golden Spike Summit', difficulty: 'Grandmaster', size: 7, seed: 4133, targetLen: 25, decoyCount: 5 },
+  { id: 42, title: 'Level 42: Crimson Valley Viaduct', difficulty: 'Grandmaster', size: 7, seed: 4241, targetLen: 25, decoyCount: 5 },
+  { id: 43, title: 'Level 43: Glacier Creek Run', difficulty: 'Grandmaster', size: 7, seed: 4349, targetLen: 26, decoyCount: 5 },
+  { id: 44, title: 'Level 44: Falcon Peak Railway', difficulty: 'Grandmaster', size: 7, seed: 4457, targetLen: 26, decoyCount: 6 },
+  { id: 45, title: 'Level 45: Obsidian Pass Crossing', difficulty: 'Grandmaster', size: 7, seed: 4565, targetLen: 27, decoyCount: 6 },
+  { id: 46, title: 'Level 46: Grandmaster Depot', difficulty: 'Grandmaster', size: 7, seed: 4673, targetLen: 28, decoyCount: 6 },
+
+  // Legend (Levels 47-56, 8x8)
+  { id: 47, title: 'Level 47: Emerald Empire Rail', difficulty: 'Legend', size: 8, seed: 4703, targetLen: 28, decoyCount: 5 },
+  { id: 48, title: 'Level 48: Titan Gorge Bridges', difficulty: 'Legend', size: 8, seed: 4811, targetLen: 30, decoyCount: 5 },
+  { id: 49, title: 'Level 49: Aurora Valley Line', difficulty: 'Legend', size: 8, seed: 4919, targetLen: 31, decoyCount: 6 },
+  { id: 50, title: 'Level 50: Dragon Spine Express', difficulty: 'Legend', size: 8, seed: 5027, targetLen: 32, decoyCount: 6 },
+  { id: 51, title: 'Level 51: Meteor Crater Loop', difficulty: 'Legend', size: 8, seed: 5135, targetLen: 32, decoyCount: 6 },
+  { id: 52, title: 'Level 52: Cobalt River Network', difficulty: 'Legend', size: 8, seed: 5243, targetLen: 33, decoyCount: 6 },
+  { id: 53, title: 'Level 53: Summit of Giants', difficulty: 'Legend', size: 8, seed: 5351, targetLen: 34, decoyCount: 7 },
+  { id: 54, title: 'Level 54: Polar Star Viaduct', difficulty: 'Legend', size: 8, seed: 5459, targetLen: 35, decoyCount: 7 },
+  { id: 55, title: 'Level 55: Diamond Canyon Run', difficulty: 'Legend', size: 8, seed: 5567, targetLen: 36, decoyCount: 7 },
+  { id: 56, title: 'Level 56: Rowan’s Legend Express', difficulty: 'Legend', size: 8, seed: 5675, targetLen: 38, decoyCount: 7 },
+];
+
+function buildHardTrackSeed(spec: HardTrackSpec): LevelSeed {
+  const N = spec.size;
+  let t = spec.seed >>> 0;
+  const rng = () => {
+    t += 0x6d2b79f5;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+
+  // Carve a long, winding self-avoiding path using randomized DFS with restarts
+  let bestPath: [number, number][] = [];
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const startCorner: [number, number][] = [
+      [0, 0],
+      [N - 1, 0],
+      [0, N - 1],
+      [N - 1, N - 1],
+    ];
+    const start = startCorner[attempt % 4];
+    const used = new Set<string>([`${start[0]},${start[1]}`]);
+    const path: [number, number][] = [start];
+
+    const dirs: [number, number][] = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+    let guard = 0;
+    while (path.length < spec.targetLen && guard++ < 400) {
+      const [r, c] = path[path.length - 1];
+      const opts = dirs
+        .map(([dr, dc]) => [r + dr, c + dc] as [number, number])
+        .filter(([nr, nc]) => nr >= 0 && nc >= 0 && nr < N && nc < N && !used.has(`${nr},${nc}`));
+      if (opts.length === 0) break;
+      // Prefer cells with fewer visited neighbors to keep winding space open
+      opts.sort((a, b) => {
+        const na = dirs.filter(([dr, dc]) => used.has(`${a[0] + dr},${a[1] + dc}`)).length;
+        const nb = dirs.filter(([dr, dc]) => used.has(`${b[0] + dr},${b[1] + dc}`)).length;
+        return na - nb + (rng() - 0.5) * 1.4;
+      });
+      const next = opts[0];
+      used.add(`${next[0]},${next[1]}`);
+      path.push(next);
+    }
+
+    if (path.length > bestPath.length) bestPath = path;
+    if (bestPath.length >= spec.targetLen) break;
+  }
+
+  const pathSet = new Set(bestPath.map(([r, c]) => `${r},${c}`));
+
+  // Pick 2-4 straight interior tiles along the path to turn into river bridges!
+  const bridges: [number, number][] = [];
+  for (let i = 1; i < bestPath.length - 1 && bridges.length < 4; i++) {
+    const [pr, pc] = bestPath[i - 1];
+    const [r, c] = bestPath[i];
+    const [nr, nc] = bestPath[i + 1];
+    const isStraight = (pr === r && nr === r) || (pc === c && nc === c);
+    if (isStraight && i % 4 === 2) {
+      bridges.push([r, c]);
+    }
+  }
+
+  // Collect empty off-path cells for decoys and scenery
+  const emptyCells: [number, number][] = [];
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      if (!pathSet.has(`${r},${c}`)) emptyCells.push([r, c]);
+    }
+  }
+  const takeCell = (): [number, number] | null => {
+    if (!emptyCells.length) return null;
+    const idx = Math.floor(rng() * emptyCells.length);
+    return emptyCells.splice(idx, 1)[0];
+  };
+
+  const decoys: LevelSeed['decoys'] = [];
+  const rots: Rotation[] = [0, 90, 180, 270];
+  for (let d = 0; d < spec.decoyCount; d++) {
+    const cell = takeCell();
+    if (!cell) break;
+    decoys.push({
+      row: cell[0],
+      col: cell[1],
+      type: d % 2 === 0 ? 'curve' : 'straight',
+      startRotation: rots[Math.floor(rng() * rots.length)],
+    });
+  }
+
+  const scenery: LevelSeed['scenery'] = [];
+  const sceneryTypes: ('rock' | 'tree' | 'pond')[] = ['pond', 'rock', 'tree'];
+  const sceneryGoal = Math.min(emptyCells.length, 8);
+  for (let s = 0; s < sceneryGoal; s++) {
+    const cell = takeCell();
+    if (!cell) break;
+    scenery.push({
+      row: cell[0],
+      col: cell[1],
+      type: sceneryTypes[s % sceneryTypes.length],
+    });
+  }
+
+  return {
+    id: spec.id,
+    title: spec.title,
+    difficulty: spec.difficulty,
+    size: spec.size,
+    path: bestPath,
+    bridges,
+    decoys,
+    scenery,
+  };
+}
+
+const ALL_SEEDS: LevelSeed[] = [...LEVEL_SEEDS, ...HARD_TRACK_SPECS.map(buildHardTrackSeed)];
+
+export const TRACK_BUILDER_LEVELS: TrackLevel[] = ALL_SEEDS.map(buildLevel);
