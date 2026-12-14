@@ -132,6 +132,11 @@ export const APPS: MiniApp[] = [
     component: lazy(() => import('../apps/SneakyThief')),
   },
   {
+    id: 'turbo-racer', title: 'Turbo Racer', subject: 'games', icon: '🏎️',
+    blurb: 'Race a Turbo Car, Superbike, or Monster Truck across 3 tracks!', skills: [],
+    component: lazy(() => import('../apps/TurboRacer')),
+  },
+  {
     id: 'tic-tac-toe', title: 'Tic-Tac-Toe', subject: 'games', icon: '❌',
     blurb: 'Play the helper or a grown-up', skills: [],
     component: lazy(() => import('../apps/TicTacToe')),
