@@ -1,10 +1,14 @@
 /**
- * Turbo Racer — Pure Arcade Racing Engine (Vehicles, Tracks, Spawning & Physics).
- * Designed for 60fps HTML5 2D Canvas on Chromecast TV, old iPad (iOS 9.3.5), and Mobile phones.
+ * Turbo Racer 3D — Pure 3D Arcade Racing Physics Engine (Three.js ready).
+ * Supports continuous steering, 3D rolling hills, sweeping curves, 3D jump ramps
+ * with airborne gravity physics (jump over rival cars!), turbo boost pads & spinning stars.
  */
 
 export type VehicleId = 'car' | 'bike' | 'truck';
 export type TrackId = 'beach' | 'canyon' | 'space';
+
+export const ROAD_WIDTH = 14; // meters wide
+export const MAX_PLAYER_X = 5.0; // playable half-width
 
 export interface VehicleConfig {
   id: VehicleId;
@@ -12,8 +16,9 @@ export interface VehicleConfig {
   badge: string;
   bodyColor: string;
   accentColor: string;
-  topSpeed: number; // units per second
-  handling: number; // lane-switch speed
+  topSpeed: number; // meters/sec
+  steerSpeed: number; // lateral meters/sec
+  jumpPower: number; // upward m/s off ramps
 }
 
 export interface TrackConfig {
@@ -21,30 +26,30 @@ export interface TrackConfig {
   name: string;
   badge: string;
   difficulty: 'Easy' | 'Medium' | 'Fast';
-  distanceGoal: number; // meters to finish line
-  skyTop: string;
-  skyBottom: string;
-  groundA: string;
-  groundB: string;
-  roadA: string;
-  roadB: string;
+  distanceGoal: number; // meters to finish arch
+  skyColor: string;
+  fogColor: string;
+  groundColor: string;
+  roadColor: string;
   curbA: string;
   curbB: string;
   accent: string;
+  hillAmp: number; // vertical hill amplitude in meters
+  curveAmp: number; // horizontal curve amplitude in meters
   baseSpeed: number;
-  trafficRate: number; // seconds between rival spawns
-  curveAmp: number;
+  spawnSpacing: number; // meters between spawns
 }
 
 export const VEHICLES: VehicleConfig[] = [
   {
     id: 'car',
-    name: 'Turbo Car',
+    name: 'Turbo F1 Car',
     badge: '🏎️',
     bodyColor: '#ef4444',
     accentColor: '#fde047',
-    topSpeed: 118,
-    handling: 9.5,
+    topSpeed: 54,
+    steerSpeed: 13.5,
+    jumpPower: 15.5,
   },
   {
     id: 'bike',
@@ -52,8 +57,9 @@ export const VEHICLES: VehicleConfig[] = [
     badge: '🏍️',
     bodyColor: '#38bdf8',
     accentColor: '#facc15',
-    topSpeed: 126,
-    handling: 11.5,
+    topSpeed: 58,
+    steerSpeed: 16.0,
+    jumpPower: 17.5,
   },
   {
     id: 'truck',
@@ -61,102 +67,123 @@ export const VEHICLES: VehicleConfig[] = [
     badge: '🚜',
     bodyColor: '#22c55e',
     accentColor: '#fb923c',
-    topSpeed: 112,
-    handling: 8.5,
+    topSpeed: 50,
+    steerSpeed: 12.0,
+    jumpPower: 16.5,
   },
 ];
 
 export const TRACKS: TrackConfig[] = [
   {
     id: 'beach',
-    name: 'Sunny Beach',
+    name: 'Sunny Coast',
     badge: '🌴',
     difficulty: 'Easy',
-    distanceGoal: 1000,
-    skyTop: '#0284c7',
-    skyBottom: '#7dd3fc',
-    groundA: '#eab308',
-    groundB: '#ca8a04',
-    roadA: '#334155',
-    roadB: '#475569',
+    distanceGoal: 1200,
+    skyColor: '#38bdf8',
+    fogColor: '#bae6fd',
+    groundColor: '#eab308',
+    roadColor: '#334155',
     curbA: '#ef4444',
     curbB: '#ffffff',
     accent: '#4ade80',
-    baseSpeed: 88,
-    trafficRate: 1.55,
-    curveAmp: 0.35,
+    hillAmp: 2.2,
+    curveAmp: 4.0,
+    baseSpeed: 42,
+    spawnSpacing: 34,
   },
   {
     id: 'canyon',
-    name: 'Volcano Canyon',
+    name: 'Volcano Ridge',
     badge: '🌋',
     difficulty: 'Medium',
-    distanceGoal: 1400,
-    skyTop: '#7c2d12',
-    skyBottom: '#fb923c',
-    groundA: '#9a3412',
-    groundB: '#7c2d12',
-    roadA: '#292524',
-    roadB: '#44403c',
+    distanceGoal: 1600,
+    skyColor: '#ea580c',
+    fogColor: '#fdba74',
+    groundColor: '#9a3412',
+    roadColor: '#292524',
     curbA: '#f97316',
     curbB: '#fef08a',
     accent: '#fbbf24',
-    baseSpeed: 102,
-    trafficRate: 1.25,
-    curveAmp: 0.55,
+    hillAmp: 3.4,
+    curveAmp: 6.5,
+    baseSpeed: 48,
+    spawnSpacing: 28,
   },
   {
     id: 'space',
     name: 'Neon Space',
     badge: '🌌',
     difficulty: 'Fast',
-    distanceGoal: 1800,
-    skyTop: '#090418',
-    skyBottom: '#3b0764',
-    groundA: '#1e1b4b',
-    groundB: '#312e81',
-    roadA: '#0f172a',
-    roadB: '#1e293b',
+    distanceGoal: 2000,
+    skyColor: '#0f0728',
+    fogColor: '#3b0764',
+    groundColor: '#1e1b4b',
+    roadColor: '#0f172a',
     curbA: '#22d3ee',
     curbB: '#e879f9',
     accent: '#c084fc',
-    baseSpeed: 116,
-    trafficRate: 1.05,
-    curveAmp: 0.72,
+    hillAmp: 4.0,
+    curveAmp: 8.0,
+    baseSpeed: 54,
+    spawnSpacing: 24,
   },
 ];
 
-export type RoadItemKind = 'rival' | 'star' | 'boost';
+/** Continuous 3D hill elevation at track distance `s` (meters). */
+export function roadElevation(s: number, track: TrackConfig): number {
+  return (
+    Math.sin(s * 0.022) * track.hillAmp +
+    Math.cos(s * 0.011) * (track.hillAmp * 0.55)
+  );
+}
+
+/** Continuous 3D horizontal curve offset at track distance `s` (meters). */
+export function roadCurveX(s: number, track: TrackConfig): number {
+  return (
+    Math.sin(s * 0.014) * track.curveAmp +
+    Math.sin(s * 0.006) * (track.curveAmp * 0.5)
+  );
+}
+
+export type RoadItemKind = 'rival' | 'star' | 'boost' | 'ramp';
 
 export interface RoadItem {
   id: number;
   kind: RoadItemKind;
-  /** Lane index: -1 (left), 0 (center), 1 (right) */
-  lane: -1 | 0 | 1;
-  /** Depth from horizon (0 = far horizon, 1 = player car, >1.15 = passed off-screen) */
-  z: number;
+  /** Lateral offset from road center (-4.2 .. +4.2 meters) */
+  x: number;
+  /** Track distance in meters */
+  s: number;
   color: string;
   collected?: boolean;
 }
 
 export interface RaceState {
   phase: 'garage' | 'racing' | 'finished';
-  /** Target discrete lane (-1, 0, 1) */
-  targetLane: -1 | 0 | 1;
-  /** Smoothly interpolated lane position (-1..1) */
+  /** Lateral offset from road center (-MAX_PLAYER_X..+MAX_PLAYER_X) */
   playerX: number;
+  /** Lateral velocity for smooth steering tilt/lean */
+  lateralVel: number;
+  /** Height ABOVE the road surface in meters (0 = grounded, >0 = airborne jump!) */
+  airY: number;
+  /** Vertical jump velocity (m/s) */
+  velY: number;
+  /** Distance traveled along the track (meters) */
   distance: number;
+  /** Current forward speed (m/s) */
   speed: number;
   stars: number;
+  jumps: number;
   /** Turbo charge 0..100 */
   turboCharge: number;
-  /** Remaining active turbo seconds */
+  /** Active nitro seconds remaining */
   turboTimer: number;
-  /** Brief gentle bump recovery timer */
+  /** Gentle bump recovery seconds */
   bumpTimer: number;
   bumps: number;
   elapsedSec: number;
-  nextSpawnIn: number;
+  nextSpawnS: number;
   nextItemId: number;
   items: RoadItem[];
 }
@@ -172,17 +199,20 @@ export function trackById(id: TrackId): TrackConfig {
 export function createInitialRaceState(): RaceState {
   return {
     phase: 'garage',
-    targetLane: 0,
     playerX: 0,
+    lateralVel: 0,
+    airY: 0,
+    velY: 0,
     distance: 0,
     speed: 0,
     stars: 0,
-    turboCharge: 40,
+    jumps: 0,
+    turboCharge: 55,
     turboTimer: 0,
     bumpTimer: 0,
     bumps: 0,
     elapsedSec: 0,
-    nextSpawnIn: 0.6,
+    nextSpawnS: 45,
     nextItemId: 1,
     items: [],
   };
@@ -191,123 +221,150 @@ export function createInitialRaceState(): RaceState {
 export interface TickEvents {
   gotStar: boolean;
   gotBoost: boolean;
+  hitRamp: boolean;
+  landedJump: boolean;
   bumped: boolean;
   finished: boolean;
 }
 
-const RIVAL_COLORS = ['#f97316', '#a855f7', '#eab308', '#ec4899', '#14b8a6'];
-const LANES: (-1 | 0 | 1)[] = [-1, 0, 1];
+const RIVAL_COLORS = ['#f97316', '#a855f7', '#eab308', '#ec4899', '#14b8a6', '#3b82f6'];
+const LANE_XS = [-3.6, 0, 3.6];
+const GRAVITY = 34;
 
 /**
- * Advance the race simulation by `dt` seconds (pure immutable-friendly updater).
- * Kid-friendly: bumping a rival bounces gently & briefly slows down — never Game Over!
+ * Advance the 3D race physics by `dt` seconds.
+ * `steerDir`: -1 (left), 0 (straight), +1 (right) — smooth continuous 3D steering!
  */
 export function tickRace(
   state: RaceState,
   dt: number,
+  steerDir: number,
   track: TrackConfig,
   vehicle: VehicleConfig,
   rng: () => number = Math.random
 ): { state: RaceState; events: TickEvents } {
-  const events: TickEvents = { gotStar: false, gotBoost: false, bumped: false, finished: false };
+  const events: TickEvents = {
+    gotStar: false,
+    gotBoost: false,
+    hitRamp: false,
+    landedJump: false,
+    bumped: false,
+    finished: false,
+  };
   if (state.phase !== 'racing') return { state, events };
 
   const clampedDt = Math.min(0.05, Math.max(0.001, dt));
   let turboTimer = Math.max(0, state.turboTimer - clampedDt);
   let bumpTimer = Math.max(0, state.bumpTimer - clampedDt);
-  let turboCharge = Math.min(100, state.turboCharge + clampedDt * 8);
+  let turboCharge = Math.min(100, state.turboCharge + clampedDt * 9);
 
-  // Target speed depends on track + vehicle + turbo / bump
+  // Forward speed
   const cruiseSpeed = (track.baseSpeed + vehicle.topSpeed) * 0.5;
   const desiredSpeed =
-    bumpTimer > 0 ? cruiseSpeed * 0.48 : turboTimer > 0 ? cruiseSpeed * 1.48 : cruiseSpeed;
-  const speed = state.speed + (desiredSpeed - state.speed) * Math.min(1, clampedDt * 5.5);
+    bumpTimer > 0 ? cruiseSpeed * 0.52 : turboTimer > 0 ? cruiseSpeed * 1.48 : cruiseSpeed;
+  const speed = state.speed + (desiredSpeed - state.speed) * Math.min(1, clampedDt * 5.0);
 
-  // Smooth steering toward target lane
-  const diffX = state.targetLane - state.playerX;
-  const playerX =
-    Math.abs(diffX) < 0.01
-      ? state.targetLane
-      : state.playerX + diffX * Math.min(1, clampedDt * vehicle.handling);
+  // Smooth continuous lateral steering
+  const targetLatVel = Math.max(-1, Math.min(1, steerDir)) * vehicle.steerSpeed;
+  const lateralVel = state.lateralVel + (targetLatVel - state.lateralVel) * Math.min(1, clampedDt * 11);
+  const playerX = Math.max(-MAX_PLAYER_X, Math.min(MAX_PLAYER_X, state.playerX + lateralVel * clampedDt));
+
+  // Vertical jump physics (gravity)
+  let airY = state.airY;
+  let velY = state.velY;
+  if (airY > 0 || velY > 0) {
+    airY += velY * clampedDt;
+    velY -= GRAVITY * clampedDt;
+    if (airY <= 0) {
+      airY = 0;
+      velY = 0;
+      events.landedJump = true;
+    }
+  }
 
   const distance = Math.min(track.distanceGoal, state.distance + speed * clampedDt);
   const elapsedSec = state.elapsedSec + clampedDt;
 
-  // Move existing road items toward the player
-  const zSpeed = (speed / 115) * 0.72;
+  // Move rivals forward slightly slower than player & check 3D collisions
   let stars = state.stars;
+  let jumps = state.jumps;
   let bumps = state.bumps;
   const items: RoadItem[] = [];
 
   for (let i = 0; i < state.items.length; i++) {
     const it = state.items[i];
-    const nextZ = it.z + (it.kind === 'rival' ? zSpeed * 0.78 : zSpeed) * clampedDt;
-    if (nextZ > 1.2) continue;
+    const nextS = it.kind === 'rival' ? it.s + cruiseSpeed * 0.32 * clampedDt : it.s;
+    if (nextS < distance - 24) continue;
 
     let collected = it.collected;
-    // Check collision near player plane (z between 0.86 and 1.03)
-    if (!collected && nextZ >= 0.86 && nextZ <= 1.03 && Math.abs(it.lane - playerX) < 0.48) {
-      collected = true;
+    const ds = Math.abs(nextS - distance);
+    const dx = Math.abs(it.x - playerX);
+
+    if (!collected && ds < 3.0 && dx < (it.kind === 'ramp' || it.kind === 'boost' ? 2.4 : 2.0)) {
       if (it.kind === 'star') {
+        collected = true;
         stars += 1;
-        turboCharge = Math.min(100, turboCharge + 22);
+        turboCharge = Math.min(100, turboCharge + 24);
         events.gotStar = true;
-      } else if (it.kind === 'boost') {
-        turboTimer = Math.max(turboTimer, 2.2);
+      } else if (it.kind === 'boost' && airY < 0.8) {
+        collected = true;
+        turboTimer = Math.max(turboTimer, 2.5);
         events.gotBoost = true;
-      } else if (it.kind === 'rival' && bumpTimer <= 0 && turboTimer <= 0) {
-        bumpTimer = 0.75;
+      } else if (it.kind === 'ramp' && airY < 1.2) {
+        collected = true;
+        velY = vehicle.jumpPower;
+        airY = Math.max(airY, 0.2);
+        jumps += 1;
+        stars += 1;
+        turboCharge = Math.min(100, turboCharge + 20);
+        events.hitRamp = true;
+      } else if (it.kind === 'rival' && airY < 1.6 && bumpTimer <= 0 && turboTimer <= 0) {
+        // Notice: if airY >= 1.6, Rowan JUMPS RIGHT OVER the rival car!!
+        collected = true;
+        bumpTimer = 0.7;
         bumps += 1;
         events.bumped = true;
       }
     }
 
-    if (!collected || it.kind === 'rival') {
-      items.push({ ...it, z: nextZ, collected });
+    if (!collected || it.kind === 'rival' || it.kind === 'ramp' || it.kind === 'boost') {
+      items.push({ ...it, s: nextS, collected });
     }
   }
 
-  // Spawn new items near the horizon if not right at the finish line
-  let nextSpawnIn = state.nextSpawnIn - clampedDt;
+  // Spawn upcoming 3D items well ahead of the player (horizon = distance + 195m)
+  let nextSpawnS = state.nextSpawnS;
   let nextItemId = state.nextItemId;
-  if (nextSpawnIn <= 0 && distance < track.distanceGoal - 120) {
-    nextSpawnIn = track.trafficRate * (0.75 + rng() * 0.45);
-    const lane = LANES[Math.floor(rng() * 3)];
+  while (nextSpawnS < distance + 195 && nextSpawnS < track.distanceGoal - 45) {
+    const spawnS = nextSpawnS;
+    nextSpawnS += track.spawnSpacing * (0.8 + rng() * 0.45);
+
+    const laneIdx = Math.floor(rng() * 3);
+    const laneX = LANE_XS[laneIdx];
     const roll = rng();
-    if (roll < 0.46) {
-      // Spawn a rival car in one lane AND a rewarding star coin in another lane!
+
+    if (roll < 0.28) {
+      // 3D JUMP RAMP + floating star right above/after the ramp!
+      items.push({ id: nextItemId++, kind: 'ramp', x: laneX, s: spawnS, color: '#f59e0b' });
+      items.push({ id: nextItemId++, kind: 'star', x: laneX, s: spawnS + 10, color: '#fde047' });
+    } else if (roll < 0.62) {
+      // Rival car in one lane + rewarding Star Coin in an open lane!
       items.push({
         id: nextItemId++,
         kind: 'rival',
-        lane,
-        z: 0.04,
+        x: laneX,
+        s: spawnS,
         color: RIVAL_COLORS[Math.floor(rng() * RIVAL_COLORS.length)],
       });
-      const otherLanes = LANES.filter((l) => l !== lane);
-      const starLane = otherLanes[Math.floor(rng() * otherLanes.length)];
-      items.push({
-        id: nextItemId++,
-        kind: 'star',
-        lane: starLane,
-        z: 0.04,
-        color: '#fde047',
-      });
-    } else if (roll < 0.78) {
-      items.push({
-        id: nextItemId++,
-        kind: 'star',
-        lane,
-        z: 0.04,
-        color: '#fde047',
-      });
+      const otherX = LANE_XS[(laneIdx + 1 + Math.floor(rng() * 2)) % 3];
+      items.push({ id: nextItemId++, kind: 'star', x: otherX, s: spawnS + 2, color: '#fde047' });
+    } else if (roll < 0.84) {
+      // 3-Star Coin Trail!
+      items.push({ id: nextItemId++, kind: 'star', x: laneX, s: spawnS, color: '#fde047' });
+      items.push({ id: nextItemId++, kind: 'star', x: laneX, s: spawnS + 6, color: '#fde047' });
     } else {
-      items.push({
-        id: nextItemId++,
-        kind: 'boost',
-        lane,
-        z: 0.04,
-        color: '#22d3ee',
-      });
+      // Glowing Cyan Turbo Boost Pad!
+      items.push({ id: nextItemId++, kind: 'boost', x: laneX, s: spawnS, color: '#22d3ee' });
     }
   }
 
@@ -320,17 +377,20 @@ export function tickRace(
   return {
     state: {
       phase,
-      targetLane: state.targetLane,
       playerX,
+      lateralVel,
+      airY,
+      velY,
       distance,
       speed,
       stars,
+      jumps,
       turboCharge,
       turboTimer,
       bumpTimer,
       bumps,
       elapsedSec,
-      nextSpawnIn,
+      nextSpawnS,
       nextItemId,
       items,
     },

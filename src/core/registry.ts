@@ -132,8 +132,8 @@ export const APPS: MiniApp[] = [
     component: lazy(() => import('../apps/SneakyThief')),
   },
   {
-    id: 'turbo-racer', title: 'Turbo Racer', subject: 'games', icon: '🏎️',
-    blurb: 'Race a Turbo Car, Superbike, or Monster Truck across 3 tracks!', skills: [],
+    id: 'turbo-racer', title: 'Turbo Racer 3D', subject: 'games', icon: '🏎️',
+    blurb: '3D racing with F1 Car, Superbike & Monster Truck — hills, ramps & big air jumps!', skills: [],
     component: lazy(() => import('../apps/TurboRacer')),
   },
   {
