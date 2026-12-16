@@ -23,7 +23,10 @@ export type TrackDifficulty =
   | 'Advanced'
   | 'Master'
   | 'Grandmaster'
-  | 'Legend';
+  | 'Legend'
+  | 'Titan'
+  | 'Cosmic'
+  | 'Immortal';
 
 export const TRACK_DIFFICULTIES: {
   key: TrackDifficulty;
@@ -39,6 +42,9 @@ export const TRACK_DIFFICULTIES: {
   { key: 'Master', label: 'Master', badge: '👑', color: '#c084fc', range: '6×6 & 7×7 · Grand Networks' },
   { key: 'Grandmaster', label: 'Grandmaster', badge: '🔥', color: '#f97316', range: '7×7 · Multi-Bridge Mazes' },
   { key: 'Legend', label: 'Legend', badge: '💎', color: '#22d3ee', range: '8×8 · Epic Rail Empires' },
+  { key: 'Titan', label: 'Titan', badge: '⚡', color: '#a855f7', range: '8×8 · Grand Bridges & Decoys' },
+  { key: 'Cosmic', label: 'Cosmic', badge: '🚀', color: '#ec4899', range: '9×9 · Mega Rail Networks' },
+  { key: 'Immortal', label: 'Immortal', badge: '🌟', color: '#facc15', range: '9×9 · Ultimate Rail Empires' },
 ];
 
 export interface TrackCell {
@@ -526,7 +532,7 @@ interface LevelSeed {
   id: number;
   title: string;
   difficulty: TrackDifficulty;
-  size: 4 | 5 | 6 | 7 | 8;
+  size: 4 | 5 | 6 | 7 | 8 | 9;
   path: [number, number][];
   bridges?: [number, number][];
   fixedBridges?: [number, number][];
@@ -1728,8 +1734,8 @@ const LEVEL_SEEDS: LevelSeed[] = [
 interface HardTrackSpec {
   id: number;
   title: string;
-  difficulty: 'Grandmaster' | 'Legend';
-  size: 7 | 8;
+  difficulty: 'Grandmaster' | 'Legend' | 'Titan' | 'Cosmic' | 'Immortal';
+  size: 7 | 8 | 9;
   seed: number;
   targetLen: number;
   decoyCount: number;
@@ -1759,6 +1765,42 @@ const HARD_TRACK_SPECS: HardTrackSpec[] = [
   { id: 54, title: 'Level 54: Polar Star Viaduct', difficulty: 'Legend', size: 8, seed: 5459, targetLen: 35, decoyCount: 7 },
   { id: 55, title: 'Level 55: Diamond Canyon Run', difficulty: 'Legend', size: 8, seed: 5567, targetLen: 36, decoyCount: 7 },
   { id: 56, title: 'Level 56: Rowan’s Legend Express', difficulty: 'Legend', size: 8, seed: 5675, targetLen: 38, decoyCount: 7 },
+
+  // Titan (Levels 57-66, 8x8 extra-long winding routes)
+  { id: 57, title: 'Level 57: Thunder Gorge Rail', difficulty: 'Titan', size: 8, seed: 5701, targetLen: 35, decoyCount: 7 },
+  { id: 58, title: 'Level 58: Ironclad Switchback', difficulty: 'Titan', size: 8, seed: 5809, targetLen: 36, decoyCount: 7 },
+  { id: 59, title: 'Level 59: Sapphire Summit Line', difficulty: 'Titan', size: 8, seed: 5917, targetLen: 37, decoyCount: 7 },
+  { id: 60, title: 'Level 60: Tempest River Viaduct', difficulty: 'Titan', size: 8, seed: 6025, targetLen: 38, decoyCount: 8 },
+  { id: 61, title: 'Level 61: Volcano Rim Express', difficulty: 'Titan', size: 8, seed: 6133, targetLen: 38, decoyCount: 8 },
+  { id: 62, title: 'Level 62: Crystal Trestle Loop', difficulty: 'Titan', size: 8, seed: 6241, targetLen: 39, decoyCount: 8 },
+  { id: 63, title: 'Level 63: Cyclone Pass Railway', difficulty: 'Titan', size: 8, seed: 6349, targetLen: 40, decoyCount: 8 },
+  { id: 64, title: 'Level 64: Phoenix Valley Run', difficulty: 'Titan', size: 8, seed: 6457, targetLen: 41, decoyCount: 8 },
+  { id: 65, title: 'Level 65: Obsidian Bridge Network', difficulty: 'Titan', size: 8, seed: 6565, targetLen: 42, decoyCount: 9 },
+  { id: 66, title: 'Level 66: Titan Central Depot', difficulty: 'Titan', size: 8, seed: 6673, targetLen: 43, decoyCount: 9 },
+
+  // Cosmic (Levels 67-76, brand-new 9x9 mega grids!)
+  { id: 67, title: 'Level 67: Starport Rail One', difficulty: 'Cosmic', size: 9, seed: 6703, targetLen: 38, decoyCount: 8 },
+  { id: 68, title: 'Level 68: Comet Tail Viaduct', difficulty: 'Cosmic', size: 9, seed: 6811, targetLen: 40, decoyCount: 8 },
+  { id: 69, title: 'Level 69: Nebula Canyon Loop', difficulty: 'Cosmic', size: 9, seed: 6919, targetLen: 41, decoyCount: 8 },
+  { id: 70, title: 'Level 70: Orbit Ring Express', difficulty: 'Cosmic', size: 9, seed: 7027, targetLen: 42, decoyCount: 8 },
+  { id: 71, title: 'Level 71: Moonbeam Crossing', difficulty: 'Cosmic', size: 9, seed: 7135, targetLen: 43, decoyCount: 9 },
+  { id: 72, title: 'Level 72: Solar Flare Trestle', difficulty: 'Cosmic', size: 9, seed: 7243, targetLen: 44, decoyCount: 9 },
+  { id: 73, title: 'Level 73: Asteroid Belt Line', difficulty: 'Cosmic', size: 9, seed: 7351, targetLen: 45, decoyCount: 9 },
+  { id: 74, title: 'Level 74: Supernova Switchyard', difficulty: 'Cosmic', size: 9, seed: 7459, targetLen: 46, decoyCount: 9 },
+  { id: 75, title: 'Level 75: Galaxy Spire Railway', difficulty: 'Cosmic', size: 9, seed: 7567, targetLen: 47, decoyCount: 10 },
+  { id: 76, title: 'Level 76: Cosmic Grand Central', difficulty: 'Cosmic', size: 9, seed: 7675, targetLen: 48, decoyCount: 10 },
+
+  // Immortal (Levels 77-86, 9x9 ultimate grand rail empires!)
+  { id: 77, title: 'Level 77: Olympus Cloud Line', difficulty: 'Immortal', size: 9, seed: 7709, targetLen: 45, decoyCount: 9 },
+  { id: 78, title: 'Level 78: Lightning Ridge Rail', difficulty: 'Immortal', size: 9, seed: 7817, targetLen: 46, decoyCount: 9 },
+  { id: 79, title: 'Level 79: Golden Crown Viaduct', difficulty: 'Immortal', size: 9, seed: 7925, targetLen: 47, decoyCount: 10 },
+  { id: 80, title: 'Level 80: Dragonspire Express', difficulty: 'Immortal', size: 9, seed: 8033, targetLen: 48, decoyCount: 10 },
+  { id: 81, title: 'Level 81: Celestial Bridge Run', difficulty: 'Immortal', size: 9, seed: 8141, targetLen: 49, decoyCount: 10 },
+  { id: 82, title: 'Level 82: Emerald Horizon Loop', difficulty: 'Immortal', size: 9, seed: 8249, targetLen: 50, decoyCount: 10 },
+  { id: 83, title: 'Level 83: Diamond Peak Network', difficulty: 'Immortal', size: 9, seed: 8357, targetLen: 51, decoyCount: 10 },
+  { id: 84, title: 'Level 84: Sovereign Sky Rail', difficulty: 'Immortal', size: 9, seed: 8465, targetLen: 52, decoyCount: 11 },
+  { id: 85, title: 'Level 85: Infinite Horizon Line', difficulty: 'Immortal', size: 9, seed: 8573, targetLen: 53, decoyCount: 11 },
+  { id: 86, title: 'Level 86: Rowan’s Immortal Express', difficulty: 'Immortal', size: 9, seed: 8681, targetLen: 54, decoyCount: 11 },
 ];
 
 function buildHardTrackSeed(spec: HardTrackSpec): LevelSeed {
@@ -1809,9 +1851,10 @@ function buildHardTrackSeed(spec: HardTrackSpec): LevelSeed {
 
   const pathSet = new Set(bestPath.map(([r, c]) => `${r},${c}`));
 
-  // Pick 2-4 straight interior tiles along the path to turn into river bridges!
+  // Pick 2-6 straight interior tiles along the path to turn into river bridges!
+  const maxBridges = N >= 9 ? 6 : 4;
   const bridges: [number, number][] = [];
-  for (let i = 1; i < bestPath.length - 1 && bridges.length < 4; i++) {
+  for (let i = 1; i < bestPath.length - 1 && bridges.length < maxBridges; i++) {
     const [pr, pc] = bestPath[i - 1];
     const [r, c] = bestPath[i];
     const [nr, nc] = bestPath[i + 1];

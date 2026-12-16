@@ -47,11 +47,22 @@ const mockProfile: Profile = {
 
 const mockTheme = themeById('pirate');
 
-describe('Track Builder Logic, Path Tracer & 56 Curated Levels', () => {
-  it('verifies all 56 curated levels start unsolved and solve cleanly with solutionRotations', () => {
-    expect(TRACK_BUILDER_LEVELS).toHaveLength(56);
+describe('Track Builder Logic, Path Tracer & 86 Curated Levels', () => {
+  it('verifies all 86 curated levels start unsolved and solve cleanly with solutionRotations', () => {
+    expect(TRACK_BUILDER_LEVELS).toHaveLength(86);
 
-    const tierCounts = { Junior: 0, Beginner: 0, Intermediate: 0, Advanced: 0, Master: 0, Grandmaster: 0, Legend: 0 };
+    const tierCounts = {
+      Junior: 0,
+      Beginner: 0,
+      Intermediate: 0,
+      Advanced: 0,
+      Master: 0,
+      Grandmaster: 0,
+      Legend: 0,
+      Titan: 0,
+      Cosmic: 0,
+      Immortal: 0,
+    };
 
     for (const lvl of TRACK_BUILDER_LEVELS) {
       tierCounts[lvl.difficulty]++;
@@ -114,6 +125,9 @@ describe('Track Builder Logic, Path Tracer & 56 Curated Levels', () => {
       Master: 12,
       Grandmaster: 10,
       Legend: 10,
+      Titan: 10,
+      Cosmic: 10,
+      Immortal: 10,
     });
   });
 });
@@ -144,7 +158,7 @@ describe('Track Builder UI & Interactions', () => {
     expect(screen.getByText(/Level 1: Sunny Meadow Run/i)).toBeTruthy();
     expect(screen.getByText('START')).toBeTruthy();
     expect(screen.getByText('FINISH')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Levels \(1\/56\)/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Levels \(1\/86\)/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /🌱 Junior/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /🚂 Beginner/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /🌉 Intermediate/i })).toBeTruthy();

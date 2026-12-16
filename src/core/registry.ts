@@ -173,7 +173,7 @@ export const APPS: MiniApp[] = [
   },
   {
     id: 'adventure-maze', title: 'Maze Quest', subject: 'games', icon: '🏰', place: 'brain',
-    blurb: 'Keys, portals, switches, boost arrows & ice — 50 challenge mazes + endless mode', skills: [],
+    blurb: 'Keys, portals, switches, boost arrows & ice — 80 challenge mazes + endless mode', skills: [],
     component: lazy(() => import('../apps/AdventureMaze')),
   },
   {
@@ -203,7 +203,7 @@ export const APPS: MiniApp[] = [
   },
   {
     id: 'track-builder', title: 'Track Builder', subject: 'games', icon: '🚂', place: 'brain',
-    blurb: 'Spin the train tracks to guide the locomotive home', skills: [],
+    blurb: 'Spin the train tracks to guide the locomotive home — 86 rail puzzles', skills: [],
     component: lazy(() => import('../apps/TrackBuilder')),
   },
   {

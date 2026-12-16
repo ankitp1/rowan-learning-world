@@ -15,7 +15,10 @@ export type QuestTier =
   | 'Advanced'
   | 'Master'
   | 'Grandmaster'
-  | 'Mythic';
+  | 'Mythic'
+  | 'Titan'
+  | 'Cosmic'
+  | 'Immortal';
 
 export interface QuestWorldTheme {
   tier: QuestTier;
@@ -114,6 +117,42 @@ export const QUEST_WORLDS: QuestWorldTheme[] = [
     floorB: '#1f180b',
     bgTint: '#0d0a04',
     mechanicsLabel: '15×15 Ultimate 3-Key & Portal Gauntlets',
+  },
+  {
+    tier: 'Titan',
+    worldName: 'Atlantis Depths',
+    badge: '🌊',
+    accent: '#06b6d4',
+    wallFill: '#0e4f66',
+    wallStroke: '#22d3ee',
+    floorA: '#081f29',
+    floorB: '#0c2a38',
+    bgTint: '#04131a',
+    mechanicsLabel: '15×15 Deep Ocean 3-Key & Portal Vaults',
+  },
+  {
+    tier: 'Cosmic',
+    worldName: 'Nebula Vault',
+    badge: '☄️',
+    accent: '#ec4899',
+    wallFill: '#5b1848',
+    wallStroke: '#f472b6',
+    floorA: '#1a0918',
+    floorB: '#260e23',
+    bgTint: '#10050f',
+    mechanicsLabel: '17×17 Giant Cosmic Labyrinths',
+  },
+  {
+    tier: 'Immortal',
+    worldName: 'Olympus Summit',
+    badge: '⚡',
+    accent: '#fde047',
+    wallFill: '#3f3f0a',
+    wallStroke: '#facc15',
+    floorA: '#171709',
+    floorB: '#21210e',
+    bgTint: '#0e0e04',
+    mechanicsLabel: '17×17 Ultimate Immortal Gauntlets',
   },
 ];
 
@@ -1083,6 +1122,9 @@ export function generateEndlessQuest(tier: QuestTier, seed: number): QuestLevel 
     Master: 13,
     Grandmaster: 15,
     Mythic: 15,
+    Titan: 15,
+    Cosmic: 17,
+    Immortal: 17,
   };
   const N = sizeMap[tier];
 
@@ -1215,11 +1257,11 @@ export function generateEndlessQuest(tier: QuestTier, seed: number): QuestLevel 
 interface HardMazeSpec {
   id: string;
   number: number;
-  tier: 'Grandmaster' | 'Mythic';
+  tier: 'Grandmaster' | 'Mythic' | 'Titan' | 'Cosmic' | 'Immortal';
   title: string;
   challengeTag: string;
   tip: string;
-  size: 13 | 15;
+  size: 13 | 15 | 17;
   seed: number;
   keysCount: 1 | 2 | 3;
   portalsCount: 1 | 2;
@@ -1251,6 +1293,42 @@ const HARD_MAZE_SPECS: HardMazeSpec[] = [
   { id: 'w7-8', number: 48, tier: 'Mythic', title: 'Glacier Crown', challengeTag: '👑❄️❄️🔑🔑🔑 15×15 Ice', tip: 'Watch your footing on the frozen mythic floors!', size: 15, seed: 8859, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 9 },
   { id: 'w7-9', number: 49, tier: 'Mythic', title: 'Celestial Gauntlet', challengeTag: '👑🌌🔑🔑🔑 15×15 Gauntlet', tip: 'One step from the crown — solve all 3 keys, portals, ice, and switch!', size: 15, seed: 8967, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 8 },
   { id: 'w7-10', number: 50, tier: 'Mythic', title: 'Rowan’s Mythic Crown', challengeTag: '👑🏆 Level 50 Finale', tip: 'The ultimate 15×15 Mythic Crown challenge — only true Maze Masters reach here!', size: 15, seed: 9075, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 9 },
+
+  // World 8: Atlantis Depths (Titan, Levels 51-60)
+  { id: 'w8-1', number: 51, tier: 'Titan', title: 'Sunken Archway', challengeTag: '🌊🔑🔑🔑 15×15 Ocean', tip: 'Dive into Atlantis! Hunt down all 3 keys hidden across the sunken halls!', size: 15, seed: 10103, keysCount: 3, portalsCount: 2, hasSwitch: false, iceCount: 4 },
+  { id: 'w8-2', number: 52, tier: 'Titan', title: 'Coral Switchboard', challengeTag: '🌊🔘🌀🌀 15×15 Switch', tip: 'Flip the ocean switch to raise the coral bridge across the abyss!', size: 15, seed: 10211, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 4 },
+  { id: 'w8-3', number: 53, tier: 'Titan', title: 'Abyssal Whirlpool', challengeTag: '🌊🌀❄️🔑 15×15 Vortex', tip: 'Warp through twin ocean portals and glide across slick reef currents!', size: 15, seed: 10319, keysCount: 3, portalsCount: 2, hasSwitch: false, iceCount: 8 },
+  { id: 'w8-4', number: 54, tier: 'Titan', title: 'Trident Treasury', challengeTag: '🌊🔑🔑🔑🔘 15×15 Vault', tip: 'Unlock all three royal vaults deep inside Poseidon’s treasury!', size: 15, seed: 10427, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 6 },
+  { id: 'w8-5', number: 55, tier: 'Titan', title: 'Kraken Trench', challengeTag: '🌊❄️🔘🔑 15×15 Trench', tip: 'Watch out for slippery trench currents on your way to the switch!', size: 15, seed: 10535, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 9 },
+  { id: 'w8-6', number: 56, tier: 'Titan', title: 'Pearl Sanctum', challengeTag: '🌊🌀🌀🔑🔑🔑 15×15 Sanctum', tip: 'Use both sea portals to reach the locked pearl chambers!', size: 15, seed: 10643, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 6 },
+  { id: 'w8-7', number: 57, tier: 'Titan', title: 'Tidal Lock', challengeTag: '🌊🔘🔑🔑🔑 15×15 Lock', tip: 'Trigger the tidal switch and gather every key before the exit!', size: 15, seed: 10751, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 7 },
+  { id: 'w8-8', number: 58, tier: 'Titan', title: 'Glacial Reef', challengeTag: '🌊❄️❄️🌀 15×15 Frost', tip: 'A frozen underwater reef — plan every ice slide carefully!', size: 15, seed: 10859, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 10 },
+  { id: 'w8-9', number: 59, tier: 'Titan', title: 'Leviathan Gate', challengeTag: '🌊🔑🔑🔑🔘❄️ 15×15 Gate', tip: 'Three keys, twin portals, ice, and a drawbridge guard the Leviathan Gate!', size: 15, seed: 10967, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 8 },
+  { id: 'w8-10', number: 60, tier: 'Titan', title: 'Atlantis Throne', challengeTag: '🌊👑 World 8 Boss', tip: 'Claim the Crown of Atlantis to unlock the giant 17×17 Cosmic Worlds!', size: 15, seed: 11075, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 9 },
+
+  // World 9: Nebula Vault (Cosmic, Levels 61-70, 17×17!)
+  { id: 'w9-1', number: 61, tier: 'Cosmic', title: 'Starport Entry', challengeTag: '☄️🔑🔑 17×17 Cosmic', tip: 'Welcome to 17×17 Giant Mazes! Trace the cosmic halls to find both keys!', size: 17, seed: 12101, keysCount: 2, portalsCount: 2, hasSwitch: false, iceCount: 4 },
+  { id: 'w9-2', number: 62, tier: 'Cosmic', title: 'Comet Bridge', challengeTag: '☄️🔘🔑🔑 17×17 Bridge', tip: 'Find the starlight switch in this huge 17×17 maze to raise the bridge!', size: 17, seed: 12209, keysCount: 2, portalsCount: 2, hasSwitch: true, iceCount: 5 },
+  { id: 'w9-3', number: 63, tier: 'Cosmic', title: 'Wormhole Crossing', challengeTag: '☄️🌀🌀🔑🔑🔑 17×17 Warp', tip: 'Chain twin wormhole portals across the giant nebula vault!', size: 17, seed: 12317, keysCount: 3, portalsCount: 2, hasSwitch: false, iceCount: 6 },
+  { id: 'w9-4', number: 64, tier: 'Cosmic', title: 'Supernova Vault', challengeTag: '☄️🔑🔑🔑🔘 17×17 Vault', tip: 'All 3 keys plus a cosmic switch hidden across 17×17 corridors!', size: 17, seed: 12425, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 6 },
+  { id: 'w9-5', number: 65, tier: 'Cosmic', title: 'Zero-G Ice Ring', challengeTag: '☄️❄️❄️🔑🔑 17×17 Ice', tip: 'Glide across icy asteroid rings while hunting down the keys!', size: 17, seed: 12533, keysCount: 2, portalsCount: 2, hasSwitch: true, iceCount: 10 },
+  { id: 'w9-6', number: 66, tier: 'Cosmic', title: 'Pulsar Chambers', challengeTag: '☄️🌀🔘🔑🔑🔑 17×17 Pulsar', tip: 'Explore every quadrant of the Pulsar Chambers for all 3 keys!', size: 17, seed: 12641, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 7 },
+  { id: 'w9-7', number: 67, tier: 'Cosmic', title: 'Meteor Labyrinth', challengeTag: '☄️🔑🔑🔑❄️ 17×17 Meteor', tip: 'Massive 17×17 branching routes — use portals to cut across fast!', size: 17, seed: 12749, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 8 },
+  { id: 'w9-8', number: 68, tier: 'Cosmic', title: 'Eclipse Mirror', challengeTag: '☄️❄️🌀🔑🔑🔑 17×17 Eclipse', tip: 'Slippery cosmic ice meets twin wormholes and triple locks!', size: 17, seed: 12857, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 11 },
+  { id: 'w9-9', number: 69, tier: 'Cosmic', title: 'Quasar Fortress', challengeTag: '☄️🔘🌀🔑🔑🔑 17×17 Fortress', tip: 'Unlock all three gates and power the bridge to escape the fortress!', size: 17, seed: 12965, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 9 },
+  { id: 'w9-10', number: 70, tier: 'Cosmic', title: 'Nebula Core', challengeTag: '☄️👑 World 9 Boss', tip: 'Conquer the 17×17 Nebula Core to reach Olympus Summit!', size: 17, seed: 13073, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 10 },
+
+  // World 10: Olympus Summit (Immortal, Levels 71-80, 17×17!)
+  { id: 'w10-1', number: 71, tier: 'Immortal', title: 'Cloud Gate', challengeTag: '⚡🔑🔑🔑 17×17 Olympus', tip: 'Ascend Olympus Summit! Three legendary keys await in the clouds!', size: 17, seed: 14103, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 7 },
+  { id: 'w10-2', number: 72, tier: 'Immortal', title: 'Thunderbolt Hall', challengeTag: '⚡🔘🌀🔑🔑🔑 17×17 Hall', tip: 'Flip the thunder switch and ride twin lightning portals!', size: 17, seed: 14211, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 8 },
+  { id: 'w10-3', number: 73, tier: 'Immortal', title: 'Sun Chariot Maze', challengeTag: '⚡❄️🌀🔑🔑🔑 17×17 Chariot', tip: 'Master slippery sky-ice and triple locks across 17×17 corridors!', size: 17, seed: 14319, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 11 },
+  { id: 'w10-4', number: 74, tier: 'Immortal', title: 'Aegis Vault', challengeTag: '⚡🔑🔑🔑🔘 17×17 Vault', tip: 'Every wing of the Aegis Vault hides a crucial key or switch!', size: 17, seed: 14427, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 9 },
+  { id: 'w10-5', number: 75, tier: 'Immortal', title: 'Pegasus Bridge', challengeTag: '⚡🔘❄️🔑🔑🔑 17×17 Bridge', tip: 'Raise the sky bridge and glide over frost-lined halls!', size: 17, seed: 14535, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 10 },
+  { id: 'w10-6', number: 76, tier: 'Immortal', title: 'Golden Pantheon', challengeTag: '⚡🌀🌀🔑🔑🔑 17×17 Pantheon', tip: 'Navigate the grandest twin-portal labyrinth on Olympus!', size: 17, seed: 14643, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 9 },
+  { id: 'w10-7', number: 77, tier: 'Immortal', title: 'Stormfront Spire', challengeTag: '⚡❄️🔘🔑🔑🔑 17×17 Spire', tip: 'Ice, portals, switch, and 3 gates — stay sharp!', size: 17, seed: 14751, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 12 },
+  { id: 'w10-8', number: 78, tier: 'Immortal', title: 'Titan’s Keep', challengeTag: '⚡🔑🔑🔑🌀🔘 17×17 Keep', tip: 'Deep inside Titan’s Keep — trace each branch before diving in!', size: 17, seed: 14859, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 11 },
+  { id: 'w10-9', number: 79, tier: 'Immortal', title: 'Hall of Legends', challengeTag: '⚡🌌🔑🔑🔑 17×17 Trial', tip: 'Penultimate challenge! One maze left before the Immortal Crown!', size: 17, seed: 14967, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 12 },
+  { id: 'w10-10', number: 80, tier: 'Immortal', title: 'Rowan’s Immortal Crown', challengeTag: '⚡🏆 Level 80 Finale', tip: 'The ultimate 17×17 Olympus Summit finale — true Maze Legends conquer here!', size: 17, seed: 15075, keysCount: 3, portalsCount: 2, hasSwitch: true, iceCount: 12 },
 ];
 
 function buildCuratedHardMaze(spec: HardMazeSpec): QuestLevel {
