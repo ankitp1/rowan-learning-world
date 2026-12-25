@@ -193,7 +193,7 @@ export const APPS: MiniApp[] = [
   },
   {
     id: 'robot-turtles', title: 'Robot Turtles', subject: 'games', icon: '🐢', place: 'brain',
-    blurb: 'Stack coding cards to steer your turtle to the gem', skills: [],
+    blurb: 'Code your turtle with lasers, river swims, crate bridges, super jumps & keys — 35 missions!', skills: [],
     component: lazy(() => import('../apps/RobotTurtles')),
   },
   {

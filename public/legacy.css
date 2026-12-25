@@ -825,3 +825,12 @@ html.legacy-device .parent .back {
 html.legacy-device table.skills td {
   border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
 }
+
+/* Robot Turtles color-coded command cards on legacy iPad */
+html.legacy-device .robot-turtles-screen .rt-cmd-F { background: #22c55e !important; color: #ffffff !important; }
+html.legacy-device .robot-turtles-screen .rt-cmd-L { background: #0284c7 !important; color: #ffffff !important; }
+html.legacy-device .robot-turtles-screen .rt-cmd-R { background: #9333ea !important; color: #ffffff !important; }
+html.legacy-device .robot-turtles-screen .rt-cmd-LASER { background: #f97316 !important; color: #ffffff !important; }
+html.legacy-device .robot-turtles-screen .rt-cmd-SWIM { background: #0369a1 !important; color: #ffffff !important; }
+html.legacy-device .robot-turtles-screen .rt-cmd-JUMP { background: #db2777 !important; color: #ffffff !important; }
+
