@@ -10,9 +10,13 @@ import {
   ARROW_DIR,
   countGems,
   GATE_BIT,
+  GATE_BY_CHAR,
   generateEndlessQuest,
   initialQuestState,
   KEY_BIT,
+  KEY_BY_CHAR,
+  keysInLevel,
+  PORTAL_META,
   QUEST_LEVELS,
   QUEST_WORLDS,
   solveQuest,
@@ -71,7 +75,7 @@ function computeBoardDims(cols: number, rows: number): { width: number; height: 
 
   const safeW = Math.max(240, maxW);
   const safeH = Math.max(220, maxH);
-  const cell = Math.max(18, Math.floor(Math.min(safeW / cols, safeH / rows)));
+  const cell = Math.max(16, Math.floor(Math.min(safeW / cols, safeH / rows)));
   return { width: cell * cols, height: cell * rows };
 }
 
@@ -342,11 +346,7 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
     [level.tier]
   );
 
-  const hasGold = (state.keys & 1) !== 0;
-  const hasRuby = (state.keys & 2) !== 0;
-  const hasSapphire = (state.keys & 4) !== 0;
-  const levelHasGold = level.grid.some((r) => r.indexOf('k') >= 0);
-  const levelHasRuby = level.grid.some((r) => r.indexOf('r') >= 0);
+  const activeKeys = useMemo(() => keysInLevel(level), [level]);
   const levelHasSwitch = level.grid.some((r) => r.indexOf('w') >= 0);
 
   const nextLevelAction = () => {
@@ -672,14 +672,17 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
                       </g>
                     )}
 
-                    {/* Magic Portals (1 = Purple, 2 = Cyan) */}
-                    {(ch === '1' || ch === '2') && (
-                      <g>
-                        <circle cx={0.5} cy={0.5} r={0.4} fill={ch === '1' ? '#581c87' : '#164e63'} stroke={ch === '1' ? '#d8b4fe' : '#67e8f9'} strokeWidth={0.07} />
-                        <circle cx={0.5} cy={0.5} r={0.25} fill="none" stroke={ch === '1' ? '#c084fc' : '#22d3ee'} strokeWidth={0.06} strokeDasharray="0.16 0.08" />
-                        <circle cx={0.5} cy={0.5} r={0.11} fill="#ffffff" />
-                      </g>
-                    )}
+                    {/* Magic Portals (1 = Purple, 2 = Cyan, 3 = Solar Gold) */}
+                    {PORTAL_META[ch] && (() => {
+                      const pm = PORTAL_META[ch];
+                      return (
+                        <g>
+                          <circle cx={0.5} cy={0.5} r={0.4} fill={pm.fill} stroke={pm.ring} strokeWidth={0.07} />
+                          <circle cx={0.5} cy={0.5} r={0.25} fill="none" stroke={pm.dash} strokeWidth={0.06} strokeDasharray="0.16 0.08" />
+                          <circle cx={0.5} cy={0.5} r={0.11} fill="#ffffff" />
+                        </g>
+                      );
+                    })()}
 
                     {/* One-Way Turbo Arrows (> < ^ v) */}
                     {ARROW_DIR[ch] && (
@@ -690,37 +693,37 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
                       </g>
                     )}
 
-                    {/* Keys (k=Gold, r=Ruby, b=Sapphire) */}
-                    {KEY_BIT[ch] && !isKeyCollected && (() => {
-                      const col = ch === 'k' ? '#facc15' : ch === 'r' ? '#fb7185' : '#60a5fa';
-                      const rim = ch === 'k' ? '#854d0e' : ch === 'r' ? '#881337' : '#1e3a8a';
+                    {/* All 8 Named Jewel Keys (Gold, Ruby, Sapphire, Silver, Orange, Emerald, Amethyst, Pearl Pink) */}
+                    {KEY_BY_CHAR[ch] && !isKeyCollected && (() => {
+                      const kd = KEY_BY_CHAR[ch];
                       return (
                         <g>
-                          <circle cx={0.34} cy={0.5} r={0.2} fill={col} stroke={rim} strokeWidth={0.05} />
-                          <circle cx={0.34} cy={0.5} r={0.07} fill={floorColor} />
-                          <rect x={0.5} y={0.44} width={0.36} height={0.12} rx={0.04} fill={col} stroke={rim} strokeWidth={0.03} />
-                          <rect x={0.68} y={0.54} width={0.08} height={0.14} fill={col} />
-                          <rect x={0.8} y={0.54} width={0.07} height={0.11} fill={col} />
+                          <circle cx={0.33} cy={0.5} r={0.21} fill={kd.color} stroke={kd.rim} strokeWidth={0.05} />
+                          <polygon points="0.33,0.36 0.44,0.5 0.33,0.64 0.22,0.5" fill={kd.gemAccent} />
+                          <circle cx={0.33} cy={0.5} r={0.06} fill={floorColor} />
+                          <rect x={0.5} y={0.44} width={0.37} height={0.12} rx={0.04} fill={kd.color} stroke={kd.rim} strokeWidth={0.03} />
+                          <rect x={0.68} y={0.54} width={0.08} height={0.15} fill={kd.color} stroke={kd.rim} strokeWidth={0.02} />
+                          <rect x={0.8} y={0.54} width={0.07} height={0.12} fill={kd.color} stroke={kd.rim} strokeWidth={0.02} />
                         </g>
                       );
                     })()}
 
-                    {/* Locked / Unlocked Gates (G=Gold, R=Ruby, B=Sapphire) */}
-                    {GATE_BIT[ch] && (() => {
-                      const col = ch === 'G' ? '#facc15' : ch === 'R' ? '#fb7185' : '#60a5fa';
+                    {/* Matching Locked / Unlocked Gates for all 8 Jewel Colors */}
+                    {GATE_BY_CHAR[ch] && (() => {
+                      const gd = GATE_BY_CHAR[ch];
                       if (isGateUnlocked) {
                         return (
                           <g>
-                            <rect x={0.06} y={0.06} width={0.88} height={0.88} rx={0.14} fill="none" stroke={col} strokeWidth={0.06} strokeDasharray="0.16 0.1" strokeOpacity={0.7} />
+                            <rect x={0.06} y={0.06} width={0.88} height={0.88} rx={0.14} fill="none" stroke={gd.color} strokeWidth={0.06} strokeDasharray="0.16 0.1" strokeOpacity={0.75} />
                           </g>
                         );
                       }
                       return (
                         <g>
-                          <rect x={0.06} y={0.06} width={0.88} height={0.88} rx={0.14} fill={col} fillOpacity={0.28} stroke={col} strokeWidth={0.08} />
-                          <line x1={0.32} y1={0.1} x2={0.32} y2={0.9} stroke={col} strokeWidth={0.07} />
-                          <line x1={0.68} y1={0.1} x2={0.68} y2={0.9} stroke={col} strokeWidth={0.07} />
-                          <rect x={0.34} y={0.44} width={0.32} height={0.28} rx={0.06} fill={col} stroke="#0f172a" strokeWidth={0.04} />
+                          <rect x={0.06} y={0.06} width={0.88} height={0.88} rx={0.14} fill={gd.color} fillOpacity={0.3} stroke={gd.color} strokeWidth={0.08} />
+                          <line x1={0.32} y1={0.1} x2={0.32} y2={0.9} stroke={gd.color} strokeWidth={0.07} />
+                          <line x1={0.68} y1={0.1} x2={0.68} y2={0.9} stroke={gd.color} strokeWidth={0.07} />
+                          <rect x={0.34} y={0.44} width={0.32} height={0.28} rx={0.06} fill={gd.color} stroke={gd.rim} strokeWidth={0.04} />
                           <path d="M 0.4 0.44 V 0.34 A 0.1 0.1 0 0 1 0.6 0.34 V 0.44" fill="none" stroke="#ffffff" strokeWidth={0.06} />
                         </g>
                       );
@@ -841,51 +844,26 @@ export default function AdventureMaze({ profile, onExit }: MiniAppProps) {
 
             {/* Key Bag, Switch State & Gems */}
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
-              {levelHasGold && (
-                <span
-                  style={{
-                    margin: '2px 6px 2px 0',
-                    padding: '4px 9px',
-                    borderRadius: '999px',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    background: hasGold ? '#facc15' : 'rgba(255,255,255,0.1)',
-                    color: hasGold ? '#0f172a' : '#94a3b8',
-                  }}
-                >
-                  🔑 Gold {hasGold ? '✓' : ''}
-                </span>
-              )}
-              {levelHasRuby && (
-                <span
-                  style={{
-                    margin: '2px 6px 2px 0',
-                    padding: '4px 9px',
-                    borderRadius: '999px',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    background: hasRuby ? '#fb7185' : 'rgba(255,255,255,0.1)',
-                    color: hasRuby ? '#0f172a' : '#94a3b8',
-                  }}
-                >
-                  🔑 Ruby {hasRuby ? '✓' : ''}
-                </span>
-              )}
-              {hasSapphire && (
-                <span
-                  style={{
-                    margin: '2px 6px 2px 0',
-                    padding: '4px 9px',
-                    borderRadius: '999px',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    background: '#60a5fa',
-                    color: '#0f172a',
-                  }}
-                >
-                  🔑 Sapphire ✓
-                </span>
-              )}
+              {activeKeys.map((kd) => {
+                const owned = (state.keys & kd.bit) !== 0;
+                return (
+                  <span
+                    key={kd.keyChar}
+                    style={{
+                      margin: '2px 5px 3px 0',
+                      padding: '3px 9px',
+                      borderRadius: '999px',
+                      fontSize: '0.8rem',
+                      fontWeight: 800,
+                      background: owned ? kd.color : 'rgba(15, 23, 42, 0.72)',
+                      color: owned ? '#0f172a' : kd.color,
+                      border: `1.5px solid ${kd.color}`,
+                    }}
+                  >
+                    🔑 {kd.shortName} {owned ? '✓' : ''}
+                  </span>
+                );
+              })}
               {levelHasSwitch && (
                 <span
                   style={{

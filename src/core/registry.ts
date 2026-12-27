@@ -173,7 +173,7 @@ export const APPS: MiniApp[] = [
   },
   {
     id: 'adventure-maze', title: 'Maze Quest', subject: 'games', icon: '🏰', place: 'brain',
-    blurb: 'Keys, portals, switches, boost arrows & ice — 80 challenge mazes + endless mode', skills: [],
+    blurb: 'Gold, Ruby, Sapphire, Silver & Orange jewel keys, portals, switches & ice — 100 advanced mazes!', skills: [],
     component: lazy(() => import('../apps/AdventureMaze')),
   },
   {
