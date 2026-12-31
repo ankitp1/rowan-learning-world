@@ -132,6 +132,11 @@ export const APPS: MiniApp[] = [
     component: lazy(() => import('../apps/SneakyThief')),
   },
   {
+    id: 'sling-birds', title: 'Sling Birds Physics Lab', subject: 'games', icon: '🐦',
+    blurb: 'Slingshot angles, simple machines, planet gravity & tower physics — 24 missions + sandbox!', skills: [],
+    component: lazy(() => import('../apps/SlingBirds')),
+  },
+  {
     id: 'turbo-racer', title: 'Turbo Racer 3D', subject: 'games', icon: '🏎️',
     blurb: '3D racing with F1 Car, Superbike & Monster Truck — hills, ramps & big air jumps!', skills: [],
     component: lazy(() => import('../apps/TurboRacer')),
