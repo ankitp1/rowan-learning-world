@@ -14,6 +14,7 @@ import {
   createInitialSimState,
   GRAVITY_WORLDS,
   GROUND_Y,
+  highestUnlockedLevelIdx,
   launchBird,
   predictTrajectoryArc,
   SLING_BIRDS_LEVELS,
@@ -451,12 +452,19 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
   const playerName = profile.name || 'Rowan';
   const companionName = theme.helper.name || 'Barnaby';
   const legacy = isLegacyDevice();
-  const levelStoreKey = `rlw.slingBirds.level.${profile.id}`;
-  const starsStoreKey = `rlw.slingBirds.stars.${profile.id}`;
+  // "pro" keys: the 72 Pro Missions replaced the original 24, so old progress must not unlock them.
+  const levelStoreKey = `rlw.slingBirds.pro.level.${profile.id}`;
+  const starsStoreKey = `rlw.slingBirds.pro.stars.${profile.id}`;
 
   const [levelIdx, setLevelIdx] = useState(() => {
     const saved = getGameLevel(levelStoreKey);
-    return Math.max(0, Math.min(SLING_BIRDS_LEVELS.length - 1, saved));
+    let stars: Record<number, number> = {};
+    try {
+      stars = JSON.parse(localStorage.getItem(starsStoreKey) || '{}') || {};
+    } catch {
+      stars = {};
+    }
+    return Math.max(0, Math.min(highestUnlockedLevelIdx(stars), saved));
   });
   const [sandboxMode, setSandboxMode] = useState(false);
   const [sandboxWorld, setSandboxWorld] = useState<GravityWorldId>('meadow');
@@ -515,6 +523,13 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
   const prevPhaseRef = useRef<SlingSimState['phase']>('aiming');
   const prevPigsPoppedRef = useRef(0);
   const prevShakeRef = useRef(0);
+
+  const unlockedIdx = useMemo(() => highestUnlockedLevelIdx(levelStars), [levelStars]);
+
+  // Never sit on a locked mission (levels must be cleared in order)
+  useEffect(() => {
+    if (levelIdx > unlockedIdx) setLevelIdx(unlockedIdx);
+  }, [levelIdx, unlockedIdx]);
 
   // Persist campaign level index
   useEffect(() => {
@@ -878,24 +893,79 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, WORLD_WIDTH, GROUND_Y);
 
-    // Moon stars or sunny clouds
-    if (worldMeta.id === 'moon') {
+    // Planet-specific sky scenery
+    if (worldMeta.id === 'moon' || worldMeta.id === 'comet') {
       ctx.fillStyle = '#f8fafc';
-      for (let i = 0; i < 28; i++) {
+      for (let i = 0; i < 30; i++) {
         const sx = (i * 137 + 40) % 960;
-        const sy = (i * 73 + 24) % 260;
+        const sy = (i * 73 + 24) % 270;
         ctx.beginPath();
         ctx.arc(sx, sy, (i % 3) + 1, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Earth in lunar sky!
-      ctx.fillStyle = '#38bdf8';
+      if (worldMeta.id === 'moon') {
+        // Earth in lunar sky!
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(850, 95, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(842, 88, 14, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Glowing icy comet tail across deep space
+        const tail = ctx.createLinearGradient(620, 150, 920, 55);
+        tail.addColorStop(0, 'rgba(165, 180, 252, 0)');
+        tail.addColorStop(1, 'rgba(224, 242, 254, 0.55)');
+        ctx.strokeStyle = tail;
+        ctx.lineWidth = 22;
+        ctx.beginPath();
+        ctx.moveTo(620, 150);
+        ctx.lineTo(910, 58);
+        ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(912, 58, 13, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (worldMeta.id === 'reef') {
+      // Underwater sunbeams & bubbles
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+      for (const bx of [180, 440, 720]) {
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx + 70, 0);
+        ctx.lineTo(bx + 150, GROUND_Y);
+        ctx.lineTo(bx + 40, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+      ctx.lineWidth = 1.8;
+      for (let i = 0; i < 18; i++) {
+        const bx = (i * 173 + 60) % 940;
+        const by = (i * 89 + 40) % 390;
+        ctx.beginPath();
+        ctx.arc(bx, by, 4 + (i % 5) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (worldMeta.id === 'jupiter') {
+      // Gas-giant cloud bands & Great Red Spot
+      ctx.fillStyle = 'rgba(180, 83, 9, 0.18)';
+      for (const by of [70, 155, 245, 330]) {
+        ctx.fillRect(0, by, WORLD_WIDTH, 32);
+      }
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.34)';
       ctx.beginPath();
-      ctx.arc(850, 95, 34, 0, Math.PI * 2);
+      ctx.ellipse(810, 168, 56, 30, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#4ade80';
+    } else if (worldMeta.id === 'mars') {
+      // Twin Martian moons Phobos & Deimos
+      ctx.fillStyle = '#fed7aa';
       ctx.beginPath();
-      ctx.arc(842, 88, 14, 0, Math.PI * 2);
+      ctx.arc(820, 86, 16, 0, Math.PI * 2);
+      ctx.arc(890, 118, 9, 0, Math.PI * 2);
       ctx.fill();
     } else {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
@@ -1111,7 +1181,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
 
     // Live Dotted Trajectory Arc while Aiming!
     if (sim.phase === 'aiming' && sim.queue.length > 0) {
-      const arcPts = predictTrajectoryArc(angleDeg, powerPct, sim.gravityScale, 18);
+      const arcPts = predictTrajectoryArc(angleDeg, powerPct, sim.gravityScale, 18, sim.drag);
       for (let i = 0; i < arcPts.length; i++) {
         const pt = arcPts[i];
         const r = Math.max(2.4, 6.2 - i * 0.2);
@@ -1459,7 +1529,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
             style={{ padding: '5px 12px', fontSize: '12.5px' }}
             onClick={() => setSandboxMode((v) => !v)}
           >
-            {sandboxMode ? '🎯 Back to 24 Missions' : '🧪 Sandbox Builder'}
+            {sandboxMode ? `🎯 Back to ${SLING_BIRDS_LEVELS.length} Missions` : '🧪 Sandbox Builder'}
           </button>
           {!sandboxMode && (
             <button
@@ -1486,29 +1556,43 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
             const isActive = activeLevel.world === w.id;
             const worldLvls = SLING_BIRDS_LEVELS.filter((l) => l.world === w.id);
             const clearedCnt = worldLvls.filter((l) => (levelStars[l.id] || 0) > 0).length;
+            const firstIdx = SLING_BIRDS_LEVELS.findIndex((l) => l.world === w.id);
+            const worldLocked = firstIdx > unlockedIdx;
             return (
               <button
                 key={w.id}
                 type="button"
                 className="chip-btn"
                 aria-pressed={isActive}
+                aria-disabled={worldLocked}
+                aria-label={worldLocked ? `${w.name} is locked. Finish the missions before it first.` : undefined}
                 onClick={() => {
-                  const firstIdx = SLING_BIRDS_LEVELS.findIndex((l) => l.world === w.id);
+                  if (worldLocked) {
+                    sfx.soft();
+                    void speak(`${w.name} is locked! Finish the missions before it first.`);
+                    return;
+                  }
                   if (firstIdx >= 0) {
                     sfx.tap();
-                    setLevelIdx(firstIdx);
+                    // Jump to the furthest unlocked mission in this world
+                    let target = firstIdx;
+                    SLING_BIRDS_LEVELS.forEach((l, i) => {
+                      if (l.world === w.id && i <= unlockedIdx) target = i;
+                    });
+                    setLevelIdx(target);
                   }
                 }}
                 style={{
                   padding: '4px 12px',
                   fontSize: '12.5px',
                   fontWeight: 800,
+                  opacity: worldLocked ? 0.55 : 1,
                   background: isActive ? w.accent : 'rgba(15, 23, 42, 0.62)',
                   color: isActive ? '#0f172a' : '#f8fafc',
                   border: isActive ? '2px solid #ffffff' : `2px solid ${w.accent}`,
                 }}
               >
-                {w.badge} {w.name} · {w.gravityScale}×G ({clearedCnt}/{worldLvls.length})
+                {worldLocked ? '🔒' : w.badge} {w.name} · {w.gravityScale}×G ({clearedCnt}/{worldLvls.length})
               </button>
             );
           })}
@@ -1891,7 +1975,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
                 className="btn primary big"
                 data-autofocus
                 onClick={() =>
-                  setLevelIdx((idx) => (idx + 1) % SLING_BIRDS_LEVELS.length)
+                  setLevelIdx((idx) => Math.min(idx + 1, SLING_BIRDS_LEVELS.length - 1))
                 }
               >
                 Next Mission ▶
@@ -1969,7 +2053,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
           >
             <div className="row justify-between align-center" style={{ marginBottom: '10px' }}>
               <h2 style={{ margin: 0, fontSize: '20px', color: '#fde047' }}>
-                📋 Sling Birds Missions (24 Levels · 4 Worlds)
+                📋 Sling Birds Pro Missions ({SLING_BIRDS_LEVELS.length} Levels · {GRAVITY_WORLDS.length} Worlds)
               </h2>
               <button type="button" className="btn mini" onClick={() => setShowLevelsModal(false)}>
                 ✕
@@ -1987,16 +2071,24 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
                       const idx = SLING_BIRDS_LEVELS.findIndex((x) => x.id === lv.id);
                       const isCur = idx === levelIdx;
                       const st = levelStars[lv.id] || 0;
+                      const locked = idx > unlockedIdx;
                       return (
                         <button
                           key={lv.id}
                           type="button"
                           className="btn"
+                          aria-disabled={locked}
+                          aria-label={locked ? `Mission ${lv.id} locked` : `Mission ${lv.id}`}
                           onClick={() => {
+                            if (locked) {
+                              void speak(`Mission ${lv.id} is locked! Finish mission ${lv.id - 1} first.`);
+                              return;
+                            }
                             setLevelIdx(idx);
                             setShowLevelsModal(false);
                           }}
                           style={{
+                            opacity: locked ? 0.5 : 1,
                             padding: '6px 12px',
                             borderRadius: '14px',
                             fontSize: '13px',
@@ -2004,7 +2096,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
                             color: isCur ? '#0f172a' : '#ffffff',
                           }}
                         >
-                          <b>#{lv.id}</b> {st > 0 ? '⭐'.repeat(st) : ''}
+                          <b>#{lv.id}</b> {locked ? '🔒' : st > 0 ? '⭐'.repeat(st) : ''}
                         </button>
                       );
                     })}

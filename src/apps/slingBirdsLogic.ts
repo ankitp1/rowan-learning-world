@@ -1,14 +1,24 @@
 /**
  * Sling Birds: Physics & Angles Lab — 2D Rigid-Body Impulse Solver, Simple Machines,
- * Shot-Quality Diagnostic Coach, 7 Classic Feathered Birds & 24 Curated Gravity Missions.
+ * Shot-Quality Diagnostic Coach, 7 Classic Feathered Birds & 72 Pro Missions on 8 Gravity Worlds.
  *
  * Designed for Rowan (age 5) across Touchscreen, iPad (including iOS 9.3.5 Canvas 2D),
  * Desktop, and Chromecast with Google TV D-pad Remote.
  */
 
+import { PRO_LEVELS } from './slingBirdsLevels';
+
 export type BirdType = 'red' | 'blues' | 'chuck' | 'bomb' | 'matilda' | 'hal' | 'terence';
 export type MaterialType = 'ice' | 'wood' | 'stone' | 'tnt' | 'boulder' | 'steel';
-export type GravityWorldId = 'meadow' | 'machines' | 'moon' | 'volcano';
+export type GravityWorldId =
+  | 'meadow'
+  | 'machines'
+  | 'moon'
+  | 'volcano'
+  | 'mars'
+  | 'reef'
+  | 'jupiter'
+  | 'comet';
 export type ShotGrade = 'phenomenal' | 'good' | 'partial' | 'overshot' | 'undershot';
 
 export interface BirdMeta {
@@ -116,6 +126,8 @@ export interface GravityWorldMeta {
   hillColor: string;
   accent: string;
   scienceLesson: string;
+  /** Fraction of speed lost per second to water/air drag (0 = none). */
+  drag?: number;
 }
 
 export const GRAVITY_WORLDS: GravityWorldMeta[] = [
@@ -164,7 +176,7 @@ export const GRAVITY_WORLDS: GravityWorldMeta[] = [
   {
     id: 'volcano',
     name: 'Giant Volcano',
-    badge: '🪐',
+    badge: '🌋',
     gravityScale: 1.48,
     gravityLabel: '1.48× Heavy Gravity',
     skyTop: '#450a0a',
@@ -174,6 +186,63 @@ export const GRAVITY_WORLDS: GravityWorldMeta[] = [
     hillColor: '#7c2d12',
     accent: '#fb7185',
     scienceLesson: 'Heavy gravity pulls down fast! Aim higher (55°–65°) and pull more power!',
+  },
+  {
+    id: 'mars',
+    name: 'Red Mars',
+    badge: '🔴',
+    gravityScale: 0.38,
+    gravityLabel: '0.38× Mars Gravity',
+    skyTop: '#7c2d12',
+    skyBottom: '#fdba74',
+    groundTop: '#c2410c',
+    groundFill: '#7c2d12',
+    hillColor: '#9a3412',
+    accent: '#fb923c',
+    scienceLesson: 'Mars pulls only 38% as hard as Earth! Birds fly super far, and dusty whirlwinds push them up.',
+  },
+  {
+    id: 'reef',
+    name: 'Coral Reef',
+    badge: '🐠',
+    gravityScale: 0.62,
+    gravityLabel: '0.62× Water + Drag',
+    skyTop: '#0c4a6e',
+    skyBottom: '#22d3ee',
+    groundTop: '#fde68a',
+    groundFill: '#a16207',
+    hillColor: '#0891b2',
+    accent: '#67e8f9',
+    scienceLesson: 'Water pushes back (drag) and floats things up (buoyancy)! Shots slow down, so pull extra power.',
+    drag: 0.55,
+  },
+  {
+    id: 'jupiter',
+    name: 'Jupiter Storm',
+    badge: '🪐',
+    gravityScale: 2.5,
+    gravityLabel: '2.5× Jupiter Gravity',
+    skyTop: '#78350f',
+    skyBottom: '#fcd34d',
+    groundTop: '#a8a29e',
+    groundFill: '#57534e',
+    hillColor: '#b45309',
+    accent: '#fcd34d',
+    scienceLesson: 'Jupiter is the biggest planet and pulls 2.5× harder! Forts are close — aim high with full power.',
+  },
+  {
+    id: 'comet',
+    name: 'Frosty Comet',
+    badge: '☄️',
+    gravityScale: 0.18,
+    gravityLabel: '0.18× Tiny Comet Gravity',
+    skyTop: '#020617',
+    skyBottom: '#312e81',
+    groundTop: '#e0f2fe',
+    groundFill: '#64748b',
+    hillColor: '#4338ca',
+    accent: '#a5b4fc',
+    scienceLesson: 'A comet is tiny, so its gravity is super weak! A gentle pull sends birds floating forever.',
   },
 ];
 
@@ -361,6 +430,7 @@ export interface CurrentShotTelemetry {
 export interface SlingSimState {
   level: SlingLevel;
   gravityScale: number;
+  drag: number;
   queue: BirdType[];
   projectiles: ActiveProjectile[];
   blocks: SimBlock[];
@@ -431,15 +501,25 @@ export function predictTrajectoryArc(
   angleDeg: number,
   powerPct: number,
   gravityScale: number,
-  dotCount = 20
+  dotCount = 20,
+  drag = 0
 ): { x: number; y: number }[] {
   const { vx, vy } = computeLaunchVelocity(angleDeg, powerPct);
   const g = BASE_GRAVITY * gravityScale;
   const pts: { x: number; y: number }[] = [];
   for (let i = 1; i <= dotCount; i++) {
     const t = i * 0.085;
-    const x = SLING_X + vx * t;
-    const y = SLING_Y + vy * t + 0.5 * g * t * t;
+    let x: number;
+    let y: number;
+    if (drag > 0) {
+      // Linear drag solution: speed decays like e^(-drag·t)
+      const decay = (1 - Math.exp(-drag * t)) / drag;
+      x = SLING_X + vx * decay;
+      y = SLING_Y + (vy + g / drag) * decay - (g / drag) * t;
+    } else {
+      x = SLING_X + vx * t;
+      y = SLING_Y + vy * t + 0.5 * g * t * t;
+    }
     if (x > WORLD_WIDTH + 20 || y > GROUND_Y + 10) break;
     pts.push({ x, y });
   }
@@ -547,6 +627,7 @@ export function createInitialSimState(level: SlingLevel, customGravityScale?: nu
   return {
     level,
     gravityScale,
+    drag: worldMeta.drag ?? 0,
     queue: [...level.birds],
     projectiles: [],
     blocks,
@@ -1234,6 +1315,13 @@ export function stepSlingPhysics(prevState: SlingSimState, dt = 1 / 60): SlingSi
         p.vy += g * h;
       }
 
+      // Water drag: the faster you go, the harder the water pushes back!
+      if (state.drag > 0) {
+        const keep = Math.exp(-state.drag * h);
+        p.vx *= keep;
+        p.vy *= keep;
+      }
+
       p.x += p.vx * h;
       p.y += p.vy * h;
       if (!p.boomerangActive) {
@@ -1589,6 +1677,12 @@ export function stepSlingPhysics(prevState: SlingSimState, dt = 1 / 60): SlingSi
         b.vy += g * h;
       } else {
         b.vy += g * h * 0.25;
+      }
+
+      if (state.drag > 0) {
+        const keep = Math.exp(-state.drag * 0.6 * h);
+        b.vx *= keep;
+        b.vy *= keep;
       }
 
       b.x += b.vx * h;
@@ -1966,501 +2060,27 @@ function resolveBoxBoxPair(state: SlingSimState, a: SimBlock, b: SimBlock) {
   }
 }
 
-/* ==================== 24 CURATED PHYSICS LEVELS ACROSS 4 GRAVITY WORLDS ==================== */
+/* ==================== 72 PRO MISSIONS ACROSS 8 GRAVITY WORLDS ==================== */
+// Built in ./slingBirdsLevels.ts and verified beatable by scripts/sling-solver.ts.
+export const SLING_BIRDS_LEVELS: SlingLevel[] = PRO_LEVELS;
 
-export const SLING_BIRDS_LEVELS: SlingLevel[] = [
-  // -------------------- WORLD 1: SUNNY MEADOW (1.0x Earth Gravity) --------------------
-  {
-    id: 1,
-    world: 'meadow',
-    title: 'Lv 1: Knock Out the Legs!',
-    birds: ['red', 'red', 'chuck'],
-    blocks: [
-      { x: 600, y: 432, w: 18, h: 80, material: 'wood', isKeystone: true },
-      { x: 690, y: 432, w: 18, h: 80, material: 'wood', isKeystone: true },
-      { x: 645, y: 382, w: 124, h: 18, material: 'wood' },
-      { x: 645, y: 350, w: 70, h: 16, material: 'ice' },
-    ],
-    pigs: [{ x: 645, y: 454 }, { x: 645, y: 360 }],
-    recommendedAngle: [26, 38],
-    recommendedPower: [78, 95],
-    tip: 'Aim low (around 32°) at the left wooden leg so gravity collapses the whole cabin!',
-    xrayWhy: 'The two bottom wooden legs hold up the heavy roof! Knock out the left leg at ~32°.',
-  },
-  {
-    id: 2,
-    world: 'meadow',
-    title: 'Lv 2: Shatter the Ice Skylight!',
-    birds: ['blues', 'chuck', 'red'],
-    blocks: [
-      { x: 540, y: 422, w: 30, h: 100, material: 'stone' }, // Tall stone shield in front!
-      { x: 650, y: 432, w: 18, h: 80, material: 'ice', isKeystone: true },
-      { x: 740, y: 432, w: 18, h: 80, material: 'ice', isKeystone: true },
-      { x: 695, y: 382, w: 122, h: 18, material: 'ice', isKeystone: true },
-    ],
-    pigs: [{ x: 672, y: 455 }, { x: 718, y: 455 }],
-    recommendedAngle: [50, 62],
-    recommendedPower: [80, 96],
-    tip: 'Lob The Blues high (~55°) over the gray stone shield, then TAP MID-AIR to split & shatter the ice!',
-    xrayWhy: 'Gray Stone blocks low shots — lob ~55° over the wall and split The Blues into the fragile blue Ice!',
-  },
-  {
-    id: 3,
-    world: 'meadow',
-    title: 'Lv 3: Chuck’s Timber Dash!',
-    birds: ['chuck', 'chuck', 'red'],
-    blocks: [
-      { x: 610, y: 426, w: 20, h: 92, material: 'wood', isKeystone: true },
-      { x: 700, y: 426, w: 20, h: 92, material: 'wood', isKeystone: true },
-      { x: 790, y: 426, w: 20, h: 92, material: 'wood' },
-      { x: 655, y: 370, w: 112, h: 18, material: 'wood' },
-      { x: 745, y: 370, w: 112, h: 18, material: 'wood' },
-    ],
-    pigs: [{ x: 655, y: 455 }, { x: 745, y: 455, helmet: true }],
-    recommendedAngle: [28, 40],
-    recommendedPower: [75, 95],
-    tip: 'Launch yellow Chuck and TAP MID-AIR to Turbo Dash straight through the wooden pillars!',
-    xrayWhy: 'Chuck deals 3× damage to Wood! Dash right through the middle wooden pillars at ~33°.',
-  },
-  {
-    id: 4,
-    world: 'meadow',
-    title: 'Lv 4: The 45° TNT Sweet Spot!',
-    birds: ['red', 'blues', 'bomb'],
-    blocks: [
-      { x: 740, y: 452, w: 38, h: 38, material: 'tnt', isKeystone: true },
-      { x: 682, y: 432, w: 18, h: 80, material: 'wood' },
-      { x: 798, y: 432, w: 18, h: 80, material: 'wood' },
-      { x: 740, y: 382, w: 146, h: 18, material: 'stone' },
-      { x: 706, y: 344, w: 18, h: 56, material: 'ice' },
-      { x: 774, y: 344, w: 18, h: 56, material: 'ice' },
-      { x: 740, y: 308, w: 96, h: 16, material: 'ice' },
-    ],
-    pigs: [{ x: 650, y: 455 }, { x: 740, y: 356 }, { x: 830, y: 455 }],
-    goldenEgg: { x: 740, y: 274 },
-    recommendedAngle: [42, 48],
-    recommendedPower: [88, 100],
-    tip: 'Aim right at the 45° Sweet Spot with full power to strike the red TNT crate inside the fort!',
-    xrayWhy: 'One 45° shot into the center TNT crate triggers a blast that wipes out the whole fortress!',
-  },
-  {
-    id: 5,
-    world: 'meadow',
-    title: 'Lv 5: Bomb vs. Stone Bunker!',
-    birds: ['bomb', 'matilda', 'chuck'],
-    blocks: [
-      { x: 635, y: 426, w: 26, h: 92, material: 'stone', isKeystone: true },
-      { x: 755, y: 426, w: 26, h: 92, material: 'stone', isKeystone: true },
-      { x: 695, y: 370, w: 152, h: 22, material: 'stone' },
-      { x: 660, y: 330, w: 18, h: 56, material: 'wood' },
-      { x: 730, y: 330, w: 18, h: 56, material: 'wood' },
-      { x: 695, y: 294, w: 96, h: 18, material: 'wood' },
-    ],
-    pigs: [{ x: 695, y: 452, helmet: true }, { x: 695, y: 344 }],
-    recommendedAngle: [36, 48],
-    recommendedPower: [82, 98],
-    tip: 'Heavy gray Stone shrugs off light birds — fire Black Bomb right into the stone wall and watch it blow!',
-    xrayWhy: 'Bomb’s explosion shatters thick Stone pillars that light birds bounce off!',
-  },
-  {
-    id: 6,
-    world: 'meadow',
-    title: 'Lv 6: Meadow King’s Castle!',
-    birds: ['terence', 'bomb', 'chuck', 'blues'],
-    blocks: [
-      { x: 590, y: 426, w: 24, h: 92, material: 'stone', isKeystone: true },
-      { x: 685, y: 426, w: 24, h: 92, material: 'stone', isKeystone: true },
-      { x: 780, y: 426, w: 24, h: 92, material: 'stone' },
-      { x: 637, y: 370, w: 120, h: 20, material: 'wood' },
-      { x: 733, y: 370, w: 120, h: 20, material: 'wood' },
-      { x: 685, y: 350, w: 34, h: 34, material: 'tnt', isKeystone: true },
-      { x: 645, y: 325, w: 18, h: 68, material: 'ice' },
-      { x: 725, y: 325, w: 18, h: 68, material: 'ice' },
-      { x: 685, y: 282, w: 108, h: 18, material: 'wood' },
-    ],
-    pigs: [
-      { x: 637, y: 454 },
-      { x: 733, y: 454, helmet: true },
-      { x: 685, y: 254, king: true },
-    ],
-    recommendedAngle: [34, 46],
-    recommendedPower: [86, 100],
-    tip: 'Unleash giant Terence! His 4.8× mass smashes straight through heavy stone walls into the TNT!',
-    xrayWhy: 'Momentum = Mass × Velocity! Giant Terence has 4.8× mass to plow right into the center TNT.',
-  },
+/**
+ * Missions unlock strictly in order: a level opens only after the one before it is
+ * cleared (1+ star). Returns the index of the furthest level the player may open.
+ */
+export function highestUnlockedLevelIdx(
+  stars: Record<number, number>,
+  levels: SlingLevel[] = SLING_BIRDS_LEVELS
+): number {
+  let idx = 0;
+  while (idx < levels.length - 1 && (stars[levels[idx].id] || 0) > 0) idx++;
+  return idx;
+}
 
-  // -------------------- WORLD 2: GADGET CANYON (Simple Machines!) --------------------
-  {
-    id: 7,
-    world: 'machines',
-    title: 'Lv 7: Boulder Ramp Avalanche!',
-    birds: ['red', 'chuck', 'bomb'],
-    blocks: [
-      // Inclined Ramp!
-      { x: 540, y: 330, w: 190, h: 18, material: 'steel', angle: 0.32, isStatic: true },
-      // Small wooden chock holding the heavy boulder back!
-      { x: 518, y: 286, w: 14, h: 38, material: 'wood', isKeystone: true },
-      // Target fort at bottom of ramp
-      { x: 710, y: 432, w: 20, h: 80, material: 'stone' },
-      { x: 795, y: 432, w: 20, h: 80, material: 'stone' },
-      { x: 752, y: 382, w: 112, h: 18, material: 'wood' },
-    ],
-    boulders: [{ x: 486, y: 274, radius: 24 }],
-    pigs: [{ x: 752, y: 454, helmet: true }, { x: 752, y: 358 }],
-    recommendedAngle: [38, 50],
-    recommendedPower: [68, 86],
-    tip: 'Ramp Machine! Knock away the skinny wooden stopper so the heavy boulder rolls down into the stone fort!',
-    xrayWhy: 'High boulders store Potential Energy! Break the wooden stopper to turn it into rolling Kinetic Energy.',
-  },
-  {
-    id: 8,
-    world: 'machines',
-    title: 'Lv 8: Seesaw Lever Catapult!',
-    birds: ['matilda', 'bomb', 'chuck'],
-    blocks: [
-      // Seesaw Lever pivoted at (540, 444)!
-      { x: 540, y: 440, w: 190, h: 16, material: 'steel', pivot: true, isKeystone: true },
-      // High cliff ledge sheltering King Piggy
-      { x: 760, y: 310, w: 150, h: 18, material: 'steel', isStatic: true },
-      { x: 715, y: 266, w: 16, h: 70, material: 'ice' },
-      { x: 805, y: 266, w: 16, h: 70, material: 'ice' },
-      { x: 760, y: 222, w: 114, h: 16, material: 'wood' },
-    ],
-    boulders: [{ x: 605, y: 410, radius: 21 }], // Sitting on RIGHT side of seesaw!
-    pigs: [{ x: 760, y: 282, king: true }, { x: 690, y: 454 }],
-    recommendedAngle: [48, 62],
-    recommendedPower: [66, 84],
-    tip: 'Lever Science! Fly Matilda over the LEFT side of the seesaw and TAP MID-AIR to drop an Egg Bomb & catapult the boulder!',
-    xrayWhy: 'Pushing down the LEFT arm of a lever whips the RIGHT arm upward like a catapult!',
-  },
-  {
-    id: 9,
-    world: 'machines',
-    title: 'Lv 9: Wrecking-Ball Pendulum!',
-    birds: ['chuck', 'red', 'bomb'],
-    blocks: [
-      { x: 675, y: 426, w: 22, h: 92, material: 'stone' },
-      { x: 775, y: 426, w: 22, h: 92, material: 'stone' },
-      { x: 725, y: 370, w: 132, h: 18, material: 'stone' },
-      { x: 725, y: 452, w: 34, h: 34, material: 'tnt', isKeystone: true },
-    ],
-    boulders: [{ x: 620, y: 250, radius: 24, ropeAnchor: { x: 660, y: 110 } }],
-    pigs: [{ x: 640, y: 454 }, { x: 810, y: 454, helmet: true }, { x: 725, y: 344 }],
-    recommendedAngle: [36, 52],
-    recommendedPower: [74, 94],
-    tip: 'Pendulum Power! Slice through the hanging rope (or bash the boulder) to drop the wrecking ball onto the fort!',
-    xrayWhy: 'Snapping the pendulum rope drops the heavy boulder straight through the stone roof onto the TNT!',
-  },
-  {
-    id: 10,
-    world: 'machines',
-    title: 'Lv 10: Hal’s Boomerang Backdoor!',
-    birds: ['hal', 'hal', 'bomb'],
-    blocks: [
-      // Indestructible front steel shield! Must boomerang around behind!
-      { x: 600, y: 382, w: 24, h: 180, material: 'steel', isStatic: true },
-      { x: 675, y: 300, w: 170, h: 18, material: 'steel', isStatic: true },
-      // Backdoor wooden legs & TNT!
-      { x: 745, y: 432, w: 16, h: 80, material: 'wood', isKeystone: true },
-      { x: 710, y: 452, w: 36, h: 36, material: 'tnt', isKeystone: true },
-    ],
-    pigs: [{ x: 655, y: 454 }, { x: 685, y: 454, king: true }],
-    goldenEgg: { x: 675, y: 266 },
-    recommendedAngle: [52, 65],
-    recommendedPower: [84, 100],
-    tip: 'Front wall is solid steel! Lob green Hal HIGH over the roof (~58°), then TAP MID-AIR past the fort to boomerang in the back door!',
-    xrayWhy: 'The front & roof are solid Steel, while the back door is wide open with a TNT crate!',
-  },
-  {
-    id: 11,
-    world: 'machines',
-    title: 'Lv 11: Trampoline Bank Shot!',
-    birds: ['red', 'chuck', 'bomb'],
-    blocks: [
-      // Low overhang blocking direct lob!
-      { x: 650, y: 245, w: 230, h: 22, material: 'steel', isStatic: true },
-      { x: 560, y: 320, w: 22, h: 140, material: 'steel', isStatic: true },
-      // Fort tucked under the cave ceiling
-      { x: 690, y: 432, w: 18, h: 80, material: 'ice', isKeystone: true },
-      { x: 770, y: 432, w: 18, h: 80, material: 'ice' },
-      { x: 730, y: 382, w: 110, h: 16, material: 'wood' },
-      { x: 730, y: 452, w: 34, h: 34, material: 'tnt', isKeystone: true },
-    ],
-    bouncePads: [{ x: 470, y: 462, w: 96, angle: -0.14, restitution: 1.25 }],
-    pigs: [{ x: 655, y: 454 }, { x: 730, y: 358, helmet: true }],
-    recommendedAngle: [10, 24],
-    recommendedPower: [65, 86],
-    tip: 'Bounce Physics! Aim LOW (~16°) at the purple Bouncy Pad on the floor to skip under the steel ceiling!',
-    xrayWhy: 'Angle of bounce! Skipping off the floor trampoline slides right under the cave wall into the TNT.',
-  },
-  {
-    id: 12,
-    world: 'machines',
-    title: 'Lv 12: Grand Chain-Reaction Machine!',
-    birds: ['chuck', 'matilda', 'terence'],
-    blocks: [
-      { x: 495, y: 295, w: 170, h: 16, material: 'steel', angle: 0.34, isStatic: true },
-      { x: 470, y: 252, w: 14, h: 36, material: 'wood', isKeystone: true },
-      { x: 650, y: 452, w: 38, h: 38, material: 'tnt', isKeystone: true },
-      { x: 710, y: 426, w: 22, h: 92, material: 'stone' },
-      { x: 810, y: 426, w: 22, h: 92, material: 'stone' },
-      { x: 760, y: 370, w: 132, h: 20, material: 'wood' },
-      { x: 760, y: 452, w: 36, h: 36, material: 'tnt' },
-    ],
-    boulders: [{ x: 440, y: 238, radius: 22 }],
-    pigs: [{ x: 725, y: 454 }, { x: 795, y: 454 }, { x: 760, y: 342, king: true }],
-    recommendedAngle: [40, 52],
-    recommendedPower: [62, 82],
-    tip: 'Rube Goldberg Machine! Break the top wooden pin → Boulder rolls down ramp → Hits TNT #1 → Chain-blasts King Piggy!',
-    xrayWhy: 'One tiny wooden pin starts a 4-stage chain reaction: Pin → Boulder → Ramp → Twin TNTs!',
-  },
-
-  // -------------------- WORLD 3: MOON CRATER (0.44x Low Moon Gravity!) --------------------
-  {
-    id: 13,
-    world: 'moon',
-    title: 'Lv 13: Giant Lunar Glide!',
-    birds: ['red', 'blues', 'chuck'],
-    blocks: [
-      { x: 740, y: 432, w: 18, h: 80, material: 'ice', isKeystone: true },
-      { x: 830, y: 432, w: 18, h: 80, material: 'ice', isKeystone: true },
-      { x: 785, y: 382, w: 120, h: 16, material: 'wood' },
-    ],
-    pigs: [{ x: 785, y: 454 }, { x: 785, y: 358 }],
-    recommendedAngle: [20, 32],
-    recommendedPower: [60, 80],
-    tip: 'Welcome to the Moon (0.44× gravity)! Watch your aiming dots — even a gentle 25° shot floats all the way across!',
-    xrayWhy: 'On the Moon, gravity pulls less than half as hard! Use gentler power (~70%) and lower angles (~26°).',
-  },
-  {
-    id: 14,
-    world: 'moon',
-    title: 'Lv 14: Twin Crystal Moon Domes!',
-    birds: ['blues', 'blues', 'bomb'],
-    blocks: [
-      { x: 610, y: 432, w: 18, h: 80, material: 'ice', isKeystone: true },
-      { x: 685, y: 432, w: 18, h: 80, material: 'ice' },
-      { x: 648, y: 382, w: 102, h: 18, material: 'ice' },
-      { x: 775, y: 432, w: 18, h: 80, material: 'ice', isKeystone: true },
-      { x: 850, y: 432, w: 18, h: 80, material: 'ice' },
-      { x: 812, y: 382, w: 102, h: 18, material: 'ice' },
-    ],
-    pigs: [{ x: 648, y: 454 }, { x: 812, y: 454 }, { x: 812, y: 358 }],
-    recommendedAngle: [26, 38],
-    recommendedPower: [66, 86],
-    tip: 'Float The Blues over the lunar domes and TAP MID-AIR to shower all the crystal ice blocks!',
-    xrayWhy: 'Splitting The Blues in low gravity spreads a wide 3-bird shower across both ice domes!',
-  },
-  {
-    id: 15,
-    world: 'moon',
-    title: 'Lv 15: Lunar Air-Jet Lift!',
-    birds: ['blues', 'terence', 'bomb'],
-    blocks: [
-      { x: 560, y: 412, w: 24, h: 120, material: 'steel', isStatic: true },
-      { x: 730, y: 280, w: 150, h: 18, material: 'steel', isStatic: true },
-      { x: 690, y: 236, w: 16, h: 70, material: 'ice', isKeystone: true },
-      { x: 770, y: 236, w: 16, h: 70, material: 'ice' },
-      { x: 730, y: 192, w: 106, h: 16, material: 'ice' },
-      { x: 730, y: 426, w: 24, h: 92, material: 'stone', isKeystone: true },
-    ],
-    windZones: [{ x: 410, y: 180, w: 110, h: 290, upwardAccel: 520 }],
-    pigs: [{ x: 730, y: 254 }, { x: 775, y: 454, helmet: true }],
-    recommendedAngle: [16, 30],
-    recommendedPower: [65, 88],
-    tip: 'Mass vs. Force! Light Blues soar high up in the blue Air Jet to hit the upper sky platform, while heavy Terence plows low!',
-    xrayWhy: 'F = m × a! The same upward wind pushes light Blues high up, while heavy Terence barely rises!',
-  },
-  {
-    id: 16,
-    world: 'moon',
-    title: 'Lv 16: Lunar Orbit Boomerang!',
-    birds: ['hal', 'matilda', 'bomb'],
-    blocks: [
-      { x: 640, y: 382, w: 24, h: 180, material: 'steel', isStatic: true },
-      { x: 775, y: 432, w: 18, h: 80, material: 'wood', isKeystone: true },
-      { x: 740, y: 452, w: 36, h: 36, material: 'tnt', isKeystone: true },
-    ],
-    pigs: [{ x: 695, y: 454, helmet: true }, { x: 825, y: 454 }],
-    goldenEgg: { x: 850, y: 210 },
-    recommendedAngle: [40, 54],
-    recommendedPower: [72, 92],
-    tip: 'Float Hal in a huge lunar arc past the steel shield, then TAP MID-AIR to curve backward into the TNT!',
-    xrayWhy: 'Low Moon gravity gives Hal extra hang-time to curve smoothly behind the crater wall!',
-  },
-  {
-    id: 17,
-    world: 'moon',
-    title: 'Lv 17: Slow-Mo Moon Catapult!',
-    birds: ['matilda', 'chuck', 'bomb'],
-    blocks: [
-      { x: 520, y: 440, w: 190, h: 16, material: 'steel', pivot: true, isKeystone: true },
-      { x: 770, y: 250, w: 150, h: 18, material: 'steel', isStatic: true },
-      { x: 770, y: 222, w: 36, h: 36, material: 'tnt', isKeystone: true },
-      { x: 730, y: 432, w: 18, h: 80, material: 'wood' },
-      { x: 810, y: 432, w: 18, h: 80, material: 'wood' },
-      { x: 770, y: 382, w: 106, h: 16, material: 'wood' },
-    ],
-    boulders: [{ x: 585, y: 410, radius: 20 }],
-    pigs: [{ x: 770, y: 186, king: true }, { x: 770, y: 454 }],
-    recommendedAngle: [34, 48],
-    recommendedPower: [54, 74],
-    tip: 'Drop Matilda’s Egg Bomb onto the LEFT side of the moon lever — in low gravity the boulder rockets all the way to the top TNT!',
-    xrayWhy: 'In 0.44× Moon gravity, the lever-launched boulder flies more than twice as high!',
-  },
-  {
-    id: 18,
-    world: 'moon',
-    title: 'Lv 18: Moon King Space Base!',
-    birds: ['terence', 'matilda', 'blues', 'bomb'],
-    blocks: [
-      { x: 640, y: 426, w: 22, h: 92, material: 'stone', isKeystone: true },
-      { x: 745, y: 426, w: 22, h: 92, material: 'stone' },
-      { x: 850, y: 426, w: 22, h: 92, material: 'stone' },
-      { x: 692, y: 370, w: 130, h: 18, material: 'ice' },
-      { x: 798, y: 370, w: 130, h: 18, material: 'ice' },
-      { x: 745, y: 350, w: 36, h: 36, material: 'tnt', isKeystone: true },
-    ],
-    boulders: [{ x: 695, y: 215, radius: 23, ropeAnchor: { x: 745, y: 90 } }],
-    pigs: [
-      { x: 692, y: 454 },
-      { x: 798, y: 454, helmet: true },
-      { x: 745, y: 312, king: true },
-    ],
-    recommendedAngle: [26, 40],
-    recommendedPower: [74, 94],
-    tip: 'Snap the lunar pendulum rope OR send giant Terence floating straight through the space station!',
-    xrayWhy: 'Dropping the pendulum boulder onto the center TNT blasts every dome in the Moon Base!',
-  },
-
-  // -------------------- WORLD 4: GIANT VOLCANO (1.48x Heavy Gravity!) --------------------
-  {
-    id: 19,
-    world: 'volcano',
-    title: 'Lv 19: Heavy Gravity High Lob!',
-    birds: ['bomb', 'chuck', 'terence'],
-    blocks: [
-      { x: 620, y: 426, w: 22, h: 92, material: 'wood', isKeystone: true },
-      { x: 720, y: 426, w: 22, h: 92, material: 'wood', isKeystone: true },
-      { x: 670, y: 370, w: 132, h: 20, material: 'stone' },
-      { x: 670, y: 452, w: 36, h: 36, material: 'tnt', isKeystone: true },
-    ],
-    pigs: [{ x: 642, y: 454 }, { x: 698, y: 454 }, { x: 670, y: 344, helmet: true }],
-    recommendedAngle: [46, 58],
-    recommendedPower: [90, 100],
-    tip: 'Heavy Volcano Gravity (1.48×) pulls down hard! Aim higher (~50°) and pull FULL 95–100% power!',
-    xrayWhy: 'Stronger gravity curves shots downward faster — pull 95%+ power around 48°–54° to reach!',
-  },
-  {
-    id: 20,
-    world: 'volcano',
-    title: 'Lv 20: Terence vs. Basalt Fortress!',
-    birds: ['terence', 'terence', 'bomb'],
-    blocks: [
-      { x: 565, y: 426, w: 26, h: 92, material: 'stone', isKeystone: true },
-      { x: 650, y: 426, w: 26, h: 92, material: 'stone', isKeystone: true },
-      { x: 735, y: 426, w: 26, h: 92, material: 'stone' },
-      { x: 608, y: 370, w: 112, h: 20, material: 'stone' },
-      { x: 692, y: 370, w: 112, h: 20, material: 'stone' },
-    ],
-    pigs: [{ x: 608, y: 454, helmet: true }, { x: 692, y: 454, king: true }],
-    recommendedAngle: [42, 52],
-    recommendedPower: [90, 100],
-    tip: 'Lob giant Terence at 46° with 100% power to smash straight through the triple basalt walls!',
-    xrayWhy: 'Terence’s huge mass carries unstoppable momentum through all three stone pillars!',
-  },
-  {
-    id: 21,
-    world: 'volcano',
-    title: 'Lv 21: Volcano Mega-Ramp!',
-    birds: ['chuck', 'bomb', 'red'],
-    blocks: [
-      { x: 510, y: 310, w: 200, h: 18, material: 'steel', angle: 0.38, isStatic: true },
-      { x: 484, y: 260, w: 16, h: 40, material: 'wood', isKeystone: true },
-      { x: 690, y: 426, w: 26, h: 92, material: 'stone' },
-      { x: 790, y: 426, w: 26, h: 92, material: 'stone' },
-      { x: 740, y: 370, w: 132, h: 20, material: 'stone' },
-      { x: 740, y: 452, w: 36, h: 36, material: 'tnt', isKeystone: true },
-    ],
-    boulders: [{ x: 452, y: 244, radius: 25 }],
-    pigs: [{ x: 712, y: 454, helmet: true }, { x: 768, y: 454, king: true }],
-    recommendedAngle: [46, 58],
-    recommendedPower: [74, 92],
-    tip: 'In heavy 1.48× gravity, the boulder accelerates SUPER fast down the ramp! Dash Chuck into the wooden pin!',
-    xrayWhy: 'Higher gravity = bigger Potential Energy (m·g·h), so the rolling boulder hits with massive force!',
-  },
-  {
-    id: 22,
-    world: 'volcano',
-    title: 'Lv 22: Thermal Updraft & Egg Bomb!',
-    birds: ['matilda', 'hal', 'bomb'],
-    blocks: [
-      { x: 560, y: 392, w: 26, h: 160, material: 'steel', isStatic: true },
-      { x: 670, y: 432, w: 20, h: 80, material: 'stone' },
-      { x: 780, y: 432, w: 20, h: 80, material: 'stone' },
-      { x: 725, y: 382, w: 136, h: 18, material: 'wood', isKeystone: true },
-      { x: 725, y: 452, w: 38, h: 38, material: 'tnt', isKeystone: true },
-    ],
-    windZones: [{ x: 380, y: 170, w: 130, h: 300, upwardAccel: 920 }],
-    pigs: [{ x: 696, y: 454 }, { x: 754, y: 454, helmet: true }, { x: 725, y: 356 }],
-    goldenEgg: { x: 445, y: 150 },
-    recommendedAngle: [34, 48],
-    recommendedPower: [78, 96],
-    tip: 'Ride the hot volcano updraft column over the tall steel wall, then TAP MID-AIR to drop Matilda’s Egg Bomb!',
-    xrayWhy: 'The rising thermal air column counteracts heavy gravity and lifts Matilda right over the shield!',
-  },
-  {
-    id: 23,
-    world: 'volcano',
-    title: 'Lv 23: Twin Obsidian Wrecking Balls!',
-    birds: ['blues', 'bomb', 'terence'],
-    blocks: [
-      { x: 625, y: 426, w: 22, h: 92, material: 'stone' },
-      { x: 725, y: 426, w: 22, h: 92, material: 'stone' },
-      { x: 825, y: 426, w: 22, h: 92, material: 'stone' },
-      { x: 675, y: 370, w: 124, h: 18, material: 'ice', isKeystone: true },
-      { x: 775, y: 370, w: 124, h: 18, material: 'ice', isKeystone: true },
-    ],
-    boulders: [
-      { x: 655, y: 225, radius: 22, ropeAnchor: { x: 675, y: 95 } },
-      { x: 755, y: 225, radius: 22, ropeAnchor: { x: 775, y: 95 } },
-    ],
-    pigs: [{ x: 675, y: 454, helmet: true }, { x: 775, y: 454, king: true }],
-    recommendedAngle: [52, 66],
-    recommendedPower: [86, 100],
-    tip: 'Fire The Blues high (~58°) and TAP MID-AIR to slice BOTH pendulum ropes at once!',
-    xrayWhy: 'Splitting into 3 birds cuts both pendulum ropes so twin heavy boulders smash through the ice roofs!',
-  },
-  {
-    id: 24,
-    world: 'volcano',
-    title: 'Lv 24: Grand Physics Champion!',
-    birds: ['chuck', 'matilda', 'bomb', 'terence'],
-    blocks: [
-      { x: 485, y: 300, w: 165, h: 16, material: 'steel', angle: 0.36, isStatic: true },
-      { x: 460, y: 256, w: 14, h: 36, material: 'wood', isKeystone: true },
-      { x: 615, y: 452, w: 36, h: 36, material: 'tnt', isKeystone: true },
-      { x: 675, y: 426, w: 24, h: 92, material: 'stone', isKeystone: true },
-      { x: 775, y: 426, w: 24, h: 92, material: 'stone' },
-      { x: 875, y: 426, w: 24, h: 92, material: 'stone' },
-      { x: 725, y: 370, w: 126, h: 20, material: 'wood' },
-      { x: 825, y: 370, w: 126, h: 20, material: 'wood' },
-      { x: 775, y: 350, w: 38, h: 38, material: 'tnt', isKeystone: true },
-    ],
-    boulders: [
-      { x: 432, y: 242, radius: 22 },
-      { x: 760, y: 215, radius: 23, ropeAnchor: { x: 780, y: 88 } },
-    ],
-    bouncePads: [{ x: 370, y: 462, w: 80, angle: -0.1, restitution: 1.25 }],
-    pigs: [
-      { x: 725, y: 454, helmet: true },
-      { x: 825, y: 454, helmet: true },
-      { x: 775, y: 312, king: true },
-    ],
-    goldenEgg: { x: 880, y: 260 },
-    recommendedAngle: [46, 58],
-    recommendedPower: [76, 98],
-    tip: 'Grand Finale! Combine Ramp Boulder, Pendulum Wrecking Ball, TNT Chain Reactions & Giant Terence!',
-    xrayWhy: 'Release the ramp boulder AND drop the top pendulum onto the upper TNT to bring down the Volcano Citadel!',
-  },
-];
+export function isLevelUnlocked(
+  idx: number,
+  stars: Record<number, number>,
+  levels: SlingLevel[] = SLING_BIRDS_LEVELS
+): boolean {
+  return idx <= highestUnlockedLevelIdx(stars, levels);
+}

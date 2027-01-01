@@ -14,6 +14,8 @@ import {
   evaluateShotOutcome,
   GRAVITY_WORLDS,
   GROUND_Y,
+  highestUnlockedLevelIdx,
+  isLevelUnlocked,
   launchBird,
   predictTrajectoryArc,
   SLING_BIRDS_LEVELS,
@@ -103,11 +105,12 @@ describe('Sling Birds: Angles & Physics Lab Engine & UI', () => {
     expect(entry?.place).toBeUndefined();
   });
 
-  it('initializes all 24 curated missions across 4 gravity worlds stably without self-popping pigs', () => {
-    expect(SLING_BIRDS_LEVELS).toHaveLength(24);
+  it('initializes all 72 pro missions across 8 gravity worlds stably without self-popping pigs', () => {
+    expect(GRAVITY_WORLDS).toHaveLength(8);
+    expect(SLING_BIRDS_LEVELS).toHaveLength(72);
     for (const w of GRAVITY_WORLDS) {
       const worldLevels = SLING_BIRDS_LEVELS.filter((l) => l.world === w.id);
-      expect(worldLevels.length).toBe(6);
+      expect(worldLevels.length).toBe(9);
     }
 
     for (const lvl of SLING_BIRDS_LEVELS) {
@@ -127,22 +130,51 @@ describe('Sling Birds: Angles & Physics Lab Engine & UI', () => {
     }
   });
 
-  it('models projectile angle kinematics and planet gravity differences accurately', () => {
+  it('models projectile angle kinematics, planet gravity differences, and underwater drag accurately', () => {
     const v45 = computeLaunchVelocity(45, 90);
     expect(v45.vx).toBeGreaterThan(300);
     expect(v45.vy).toBeLessThan(-300);
 
-    const earthArc = predictTrajectoryArc(38, 85, 1.0, 22);
-    const moonArc = predictTrajectoryArc(38, 85, 0.44, 22);
-    const volcanoArc = predictTrajectoryArc(38, 85, 1.48, 22);
+    const cometArc = predictTrajectoryArc(32, 60, 0.18, 35);
+    const marsArc = predictTrajectoryArc(32, 60, 0.38, 35);
+    const earthArc = predictTrajectoryArc(32, 60, 1.0, 35);
+    const jupiterArc = predictTrajectoryArc(32, 60, 2.5, 35);
 
+    const cometEnd = cometArc[cometArc.length - 1];
+    const marsEnd = marsArc[marsArc.length - 1];
     const earthEnd = earthArc[earthArc.length - 1];
-    const moonEnd = moonArc[moonArc.length - 1];
-    const volcanoEnd = volcanoArc[volcanoArc.length - 1];
+    const jupiterEnd = jupiterArc[jupiterArc.length - 1];
 
-    // Moon 0.44xG carries birds much farther than 1.0xG Earth; Heavy 1.48xG drops sooner
-    expect(moonEnd.x).toBeGreaterThan(earthEnd.x + 150);
-    expect(earthEnd.x).toBeGreaterThan(volcanoEnd.x + 80);
+    // Lower gravity planets carry birds farther; Jupiter 2.5xG drops much sooner
+    expect(cometEnd.x).toBeGreaterThan(marsEnd.x + 100);
+    expect(marsEnd.x).toBeGreaterThan(earthEnd.x + 150);
+    expect(earthEnd.x).toBeGreaterThan(jupiterEnd.x + 90);
+
+    // Coral Reef underwater drag shortens horizontal reach vs zero-drag at 0.62xG
+    const vacuumReef = predictTrajectoryArc(35, 90, 0.62, 20, 0);
+    const waterReef = predictTrajectoryArc(35, 90, 0.62, 20, 0.55);
+    expect(vacuumReef[vacuumReef.length - 1].x).toBeGreaterThan(
+      waterReef[waterReef.length - 1].x + 100
+    );
+  });
+
+  it('enforces strict sequential mission unlocking (cannot play mission N+1 until N is cleared)', () => {
+    expect(highestUnlockedLevelIdx({})).toBe(0);
+    expect(isLevelUnlocked(0, {})).toBe(true);
+    expect(isLevelUnlocked(1, {})).toBe(false);
+
+    // Clearing level 2 out of order does NOT unlock level 2 or 3 if level 1 is unbeaten
+    expect(highestUnlockedLevelIdx({ 2: 3 })).toBe(0);
+
+    // Clearing level 1 (1+ star) unlocks level 2 (index 1), but level 3 (index 2) stays locked
+    expect(highestUnlockedLevelIdx({ 1: 1 })).toBe(1);
+    expect(isLevelUnlocked(1, { 1: 1 })).toBe(true);
+    expect(isLevelUnlocked(2, { 1: 1 })).toBe(false);
+
+    // Sequential chain 1..10 unlocks index 10 (Mission #11 in World 2)
+    const stars10: Record<number, number> = {};
+    for (let id = 1; id <= 10; id++) stars10[id] = 2;
+    expect(highestUnlockedLevelIdx(stars10)).toBe(10);
   });
 
   it('supports all 7 classic feathered birds and their mid-air superpowers', () => {
@@ -340,13 +372,38 @@ describe('Sling Birds: Angles & Physics Lab Engine & UI', () => {
     fireEvent.click(xrayBtn);
     expect(xrayBtn.getAttribute('aria-pressed')).toBe('true');
 
+    // Sequential locking in UI: Mission 2 and World 2 cannot be entered before Mission 1 is cleared
+    expect(screen.getByText(/Lv 1: Double-Decker Cabin/i)).toBeTruthy();
+    const lockedMarsChip = screen.getByRole('button', { name: /Red Mars is locked/i });
+    fireEvent.click(lockedMarsChip);
+    expect(screen.getByText(/Lv 1: Double-Decker Cabin/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Levels \(1\/72\)/i }));
+    const m2LockedBtn = screen.getByRole('button', { name: 'Mission 2 locked' });
+    expect(m2LockedBtn.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(m2LockedBtn);
+    // Still on Mission 1!
+    expect(screen.getByText(/Lv 1: Double-Decker Cabin/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '✕' }));
+
     // Toggle Sandbox Builder mode
     const sandboxBtn = screen.getByRole('button', { name: /Sandbox Builder/i });
     fireEvent.click(sandboxBtn);
-    expect(screen.getByRole('button', { name: /Back to 24 Missions/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Back to 72 Missions/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Clear Field/i })).toBeTruthy();
 
     unmount();
+
+    // Once Mission 1 has 1 star, Mission 2 is selectable while Mission 3 stays locked
+    localStorage.setItem(`rlw.slingBirds.pro.stars.${mockProfile.id}`, JSON.stringify({ 1: 1 }));
+    const { unmount: unmount2 } = render(
+      <SlingBirds profile={mockProfile} theme={mockTheme} onExit={vi.fn()} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Levels \(1\/72\)/i }));
+    expect(screen.getByRole('button', { name: 'Mission 3 locked' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mission 2' }));
+    expect(screen.getByText(/Lv 2: Ice Palace Row/i)).toBeTruthy();
+    unmount2();
 
     // 2. Enforce 30-minute continuous play lock at 1800s requiring Grown-Up Gate approval
     expect(CONTINUOUS_PLAY_LIMIT_SEC).toBe(1800);
