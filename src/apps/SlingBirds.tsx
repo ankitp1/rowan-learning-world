@@ -32,6 +32,16 @@ import {
   type SlingLevel,
   type SlingSimState,
 } from './slingBirdsLogic';
+import {
+  buildLevelAudioBriefing,
+  cleanForSpeech,
+  getBirdMechanicId,
+  planLevelEntryExplainer,
+  WORLD_EXPLAINERS,
+  type MechanicExplainer,
+  type MechanicExplainerId,
+  type WorldExplainer,
+} from './slingBirdsExplainers';
 
 /* ==================== GENTLE PROCEDURAL PHYSICS AUDIO ==================== */
 
@@ -497,6 +507,44 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
   const [xrayOn, setXrayOn] = useState(false);
   const [showLevelsModal, setShowLevelsModal] = useState(false);
   const [coachBanner, setCoachBanner] = useState<string>(activeLevel.tip);
+  const [worldBriefing, setWorldBriefing] = useState<WorldExplainer | null>(null);
+  const [newMechanicSpotlight, setNewMechanicSpotlight] = useState<MechanicExplainer | null>(null);
+
+  const seenStoreKey = `rlw.slingBirds.pro.seen.${profile.id}`;
+  const seenRef = useRef<{
+    worlds: Set<GravityWorldId>;
+    mechanics: Set<MechanicExplainerId>;
+  } | null>(null);
+  if (!seenRef.current) {
+    let worlds: GravityWorldId[] = [];
+    let mechanics: MechanicExplainerId[] = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem(seenStoreKey) || '{}') || {};
+      if (Array.isArray(parsed.worlds)) worlds = parsed.worlds;
+      if (Array.isArray(parsed.mechanics)) mechanics = parsed.mechanics;
+    } catch {
+      // ignore
+    }
+    seenRef.current = {
+      worlds: new Set(worlds),
+      mechanics: new Set(mechanics),
+    };
+  }
+
+  const persistSeen = useCallback(() => {
+    if (!seenRef.current) return;
+    try {
+      localStorage.setItem(
+        seenStoreKey,
+        JSON.stringify({
+          worlds: Array.from(seenRef.current.worlds),
+          mechanics: Array.from(seenRef.current.mechanics),
+        })
+      );
+    } catch {
+      // ignore
+    }
+  }, [seenStoreKey]);
 
   // Best stars per level (1..3)
   const [levelStars, setLevelStars] = useState<Record<number, number>>(() => {
@@ -523,6 +571,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
   const prevPhaseRef = useRef<SlingSimState['phase']>('aiming');
   const prevPigsPoppedRef = useRef(0);
   const prevShakeRef = useRef(0);
+  const lastAnnouncedLevelIdRef = useRef<number | null>(null);
 
   const unlockedIdx = useMemo(() => highestUnlockedLevelIdx(levelStars), [levelStars]);
 
@@ -538,16 +587,12 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     }
   }, [levelIdx, levelStoreKey, sandboxMode]);
 
-  // Welcome voice
+  // Stop speech cleanly on unmount
   useEffect(() => {
-    stopSpeaking();
-    void speak(
-      `Welcome to Sling Birds Physics Lab, ${playerName}! Pull the slingshot, watch the rainbow angle dial, and topple the towers!`
-    );
     return () => {
       stopSpeaking();
     };
-  }, [playerName]);
+  }, []);
 
   // Continuous 30-minute timer tick (always active while in Sling Birds!)
   useEffect(() => {
@@ -575,7 +620,13 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
   }, [profile.id]);
 
   // Lock TV spatial navigation ONLY when playing on canvas with no overlay/modal open
-  const modalOpen = showLevelsModal || timeLocked || showAdultGate || sim.phase === 'won' || sim.phase === 'lost';
+  const modalOpen =
+    Boolean(worldBriefing) ||
+    showLevelsModal ||
+    timeLocked ||
+    showAdultGate ||
+    sim.phase === 'won' ||
+    sim.phase === 'lost';
   useEffect(() => {
     if (!modalOpen) {
       document.body.setAttribute('data-nav-lock', '1');
@@ -587,10 +638,54 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     };
   }, [modalOpen]);
 
+  const handleDismissWorldBriefing = useCallback(() => {
+    sfx.tap();
+    setWorldBriefing(null);
+    if (!sandboxMode && !timeLocked && seenRef.current) {
+      const followUp = planLevelEntryExplainer(
+        activeLevel,
+        seenRef.current.worlds,
+        seenRef.current.mechanics,
+        playerName
+      );
+      if (followUp.primaryNewMechanic && followUp.immediateSpeech) {
+        for (const m of followUp.mechanicsToMarkSeen) {
+          seenRef.current.mechanics.add(m);
+        }
+        persistSeen();
+        setNewMechanicSpotlight(followUp.primaryNewMechanic);
+        setCoachBanner(
+          `🆕 ${followUp.primaryNewMechanic.title} — ${followUp.primaryNewMechanic.whyItMatters}`
+        );
+        void speak(followUp.immediateSpeech);
+        return;
+      }
+    }
+    stopSpeaking();
+  }, [activeLevel, persistSeen, playerName, sandboxMode, timeLocked]);
+
+  const handleOpenWorldGuide = useCallback(() => {
+    sfx.tap();
+    const exp = WORLD_EXPLAINERS[activeLevel.world];
+    setWorldBriefing(exp);
+    void speak(cleanForSpeech(exp.spokenScript));
+  }, [activeLevel.world]);
+
+  const handleExplainLevel = useCallback(() => {
+    sfx.tap();
+    const speechText = buildLevelAudioBriefing(activeLevel);
+    setCoachBanner(`🔊 ${activeLevel.tip} (${activeLevel.xrayWhy})`);
+    void speak(speechText);
+  }, [activeLevel]);
+
   useBackHandler(
     useCallback(() => {
       if (showAdultGate) {
         setShowAdultGate(false);
+        return true;
+      }
+      if (worldBriefing) {
+        handleDismissWorldBriefing();
         return true;
       }
       if (showLevelsModal) {
@@ -598,8 +693,8 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
         return true;
       }
       return false;
-    }, [showAdultGate, showLevelsModal]),
-    showAdultGate || showLevelsModal
+    }, [handleDismissWorldBriefing, showAdultGate, showLevelsModal, worldBriefing]),
+    showAdultGate || showLevelsModal || Boolean(worldBriefing)
   );
 
   // Reset simulation when activeLevel changes
@@ -623,6 +718,51 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
   useEffect(() => {
     resetSimulation(activeLevel);
   }, [activeLevel, resetSimulation]);
+
+  // Automatic Audio Explainers at the start of every World & whenever a level requires something new!
+  useEffect(() => {
+    if (sandboxMode || timeLocked || !seenRef.current) return;
+    if (lastAnnouncedLevelIdRef.current === activeLevel.id) return;
+    lastAnnouncedLevelIdRef.current = activeLevel.id;
+
+    const plan = planLevelEntryExplainer(
+      activeLevel,
+      seenRef.current.worlds,
+      seenRef.current.mechanics,
+      playerName
+    );
+
+    if (plan.shouldOpenWorldCard) {
+      seenRef.current.worlds.add(activeLevel.world);
+      for (const m of plan.mechanicsToMarkSeen) {
+        seenRef.current.mechanics.add(m);
+      }
+      persistSeen();
+      setWorldBriefing(plan.worldExplainer);
+      setNewMechanicSpotlight(plan.primaryNewMechanic);
+      if (plan.immediateSpeech) {
+        void speak(plan.immediateSpeech);
+      }
+      return;
+    }
+
+    setWorldBriefing(null);
+    setNewMechanicSpotlight(plan.primaryNewMechanic);
+    if (plan.mechanicsToMarkSeen.length > 0) {
+      for (const m of plan.mechanicsToMarkSeen) {
+        seenRef.current.mechanics.add(m);
+      }
+      persistSeen();
+    }
+    if (plan.primaryNewMechanic) {
+      setCoachBanner(
+        `🆕 ${plan.primaryNewMechanic.title} — ${plan.primaryNewMechanic.whyItMatters}`
+      );
+    }
+    if (plan.immediateSpeech) {
+      void speak(plan.immediateSpeech);
+    }
+  }, [activeLevel, persistSeen, playerName, sandboxMode, timeLocked]);
 
   // 60fps Physics Loop (runs during 'flying' and 'settling', pauses if 30-min timeLocked!)
   useEffect(() => {
@@ -681,7 +821,18 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
         if (latest.grade === 'phenomenal') sfx.star();
         else if (latest.grade === 'good') sfx.good();
         else sfx.soft();
-        void speak(latest.coachSpeech);
+        let nextBirdTip = '';
+        const nextBird = sim.queue[0];
+        if (
+          !sandboxMode &&
+          nextBird &&
+          seenRef.current &&
+          !seenRef.current.mechanics.has(getBirdMechanicId(nextBird))
+        ) {
+          const nb = BIRD_ROSTER[nextBird];
+          nextBirdTip = ` Up next is ${nb.name}: ${cleanForSpeech(nb.powerTip)}`;
+        }
+        void speak(`${latest.coachSpeech}${nextBirdTip}`);
       }
     }
 
@@ -1532,14 +1683,25 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
             {sandboxMode ? `🎯 Back to ${SLING_BIRDS_LEVELS.length} Missions` : '🧪 Sandbox Builder'}
           </button>
           {!sandboxMode && (
-            <button
-              type="button"
-              className="chip-btn"
-              style={{ padding: '5px 12px', fontSize: '12.5px' }}
-              onClick={() => setShowLevelsModal(true)}
-            >
-              📋 Levels ({levelIdx + 1}/{SLING_BIRDS_LEVELS.length})
-            </button>
+            <>
+              <button
+                type="button"
+                className="chip-btn"
+                style={{ padding: '5px 12px', fontSize: '12.5px' }}
+                onClick={handleOpenWorldGuide}
+                aria-label="World Guide"
+              >
+                🌍 World Guide
+              </button>
+              <button
+                type="button"
+                className="chip-btn"
+                style={{ padding: '5px 12px', fontSize: '12.5px' }}
+                onClick={() => setShowLevelsModal(true)}
+              >
+                📋 Levels ({levelIdx + 1}/{SLING_BIRDS_LEVELS.length})
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -1613,7 +1775,12 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
               key={`sb-w-${w.id}`}
               type="button"
               className="chip-btn"
-              onClick={() => setSandboxWorld(w.id)}
+              onClick={() => {
+                sfx.tap();
+                setSandboxWorld(w.id);
+                const exp = WORLD_EXPLAINERS[w.id];
+                void speak(cleanForSpeech(`${exp.whatIsDifferent} ${exp.whyItMatters}`));
+              }}
               style={{
                 padding: '3px 10px',
                 fontSize: '12px',
@@ -1873,7 +2040,41 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
             <div style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b', marginTop: '2px' }}>
               {coachBanner}
             </div>
+            {newMechanicSpotlight && !sandboxMode && (
+              <div
+                style={{
+                  marginTop: '6px',
+                  padding: '6px 10px',
+                  borderRadius: '12px',
+                  background: '#fef3c7',
+                  border: '2px solid #f59e0b',
+                  fontSize: '12.5px',
+                  fontWeight: 800,
+                  color: '#78350f',
+                }}
+              >
+                {newMechanicSpotlight.badge} <b>New in This Mission — {newMechanicSpotlight.title}</b>{' '}
+                <span>What changed: {newMechanicSpotlight.whatIsDifferent}</span>{' '}
+                <span>Why it matters: {newMechanicSpotlight.whyItMatters}</span>
+              </div>
+            )}
           </div>
+          <button
+            type="button"
+            className="btn"
+            onClick={handleExplainLevel}
+            aria-label="Explain Level"
+            style={{
+              padding: '7px 13px',
+              fontSize: '13px',
+              fontWeight: 900,
+              borderRadius: '14px',
+              background: '#0284c7',
+              color: '#ffffff',
+            }}
+          >
+            🔊 Explain Level
+          </button>
         </div>
 
         {/* Shot-by-Shot Visual Comparison Chips (Shows Rowan which attempts did well vs. missed!) */}
@@ -1926,6 +2127,108 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
           </div>
         )}
       </div>
+
+      {/* WORLD START SCIENCE & AUDIO BRIEFING OVERLAY */}
+      {worldBriefing && !sandboxMode && !timeLocked && (
+        <div
+          className="overlay"
+          style={{ zIndex: 94 }}
+          role="dialog"
+          aria-label="World physics briefing"
+        >
+          <div
+            className="card"
+            style={{
+              maxWidth: '510px',
+              padding: '24px',
+              textAlign: 'center',
+              borderRadius: '28px',
+              background: 'linear-gradient(155deg, #0f172a, #1e293b)',
+              border: `4px solid ${worldMeta.accent}`,
+              color: '#f8fafc',
+            }}
+          >
+            <div style={{ fontSize: '52px', lineHeight: 1.1, marginBottom: '6px' }}>
+              {worldMeta.badge}
+            </div>
+            <h1 style={{ fontSize: '22px', margin: '0 0 8px', color: worldMeta.accent }}>
+              {worldBriefing.headline}
+            </h1>
+            <div
+              style={{
+                display: 'inline-block',
+                padding: '4px 12px',
+                borderRadius: '999px',
+                background: 'rgba(255,255,255,0.12)',
+                fontSize: '13px',
+                fontWeight: 900,
+                color: '#fde047',
+                marginBottom: '12px',
+              }}
+            >
+              {worldMeta.gravityLabel}
+              {worldMeta.drag ? ' · Underwater Drag Active!' : ''}
+            </div>
+
+            <div
+              style={{
+                textAlign: 'left',
+                background: 'rgba(15, 23, 42, 0.72)',
+                borderRadius: '16px',
+                padding: '12px 14px',
+                marginBottom: '10px',
+                border: '1.5px solid rgba(255,255,255,0.18)',
+              }}
+            >
+              <div style={{ fontSize: '12.5px', fontWeight: 900, color: '#38bdf8' }}>
+                🔭 WHAT IS DIFFERENT HERE:
+              </div>
+              <div style={{ fontSize: '14.5px', fontWeight: 700, marginTop: '3px', lineHeight: 1.35 }}>
+                {worldBriefing.whatIsDifferent}
+              </div>
+            </div>
+
+            <div
+              style={{
+                textAlign: 'left',
+                background: 'rgba(15, 23, 42, 0.72)',
+                borderRadius: '16px',
+                padding: '12px 14px',
+                marginBottom: '16px',
+                border: `1.5px solid ${worldMeta.accent}`,
+              }}
+            >
+              <div style={{ fontSize: '12.5px', fontWeight: 900, color: '#4ade80' }}>
+                🎯 WHY IT MATTERS FOR YOUR SHOTS:
+              </div>
+              <div style={{ fontSize: '14.5px', fontWeight: 700, marginTop: '3px', lineHeight: 1.35 }}>
+                {worldBriefing.whyItMatters}
+              </div>
+            </div>
+
+            <div className="row justify-center gap-10" style={{ flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn primary big"
+                data-autofocus
+                onClick={handleDismissWorldBriefing}
+              >
+                🚀 Let’s Play!
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  sfx.tap();
+                  void speak(cleanForSpeech(worldBriefing.spokenScript));
+                }}
+              >
+                🔊 Hear Again
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* WIN OVERLAY */}
       {sim.phase === 'won' && !sandboxMode && (

@@ -22,8 +22,17 @@ import {
   SLING_X,
   stepSlingPhysics,
   type BirdType,
+  type GravityWorldId,
   type SlingLevel,
 } from '../apps/slingBirdsLogic';
+import {
+  buildLevelAudioBriefing,
+  planLevelEntryExplainer,
+  WORLD_EXPLAINERS,
+  type MechanicExplainerId,
+} from '../apps/slingBirdsExplainers';
+import { speak } from '../core/speech';
+import { setGameLevel } from '../core/db';
 import { APPS } from '../core/registry';
 import { themeById } from '../core/themes';
 import type { Profile } from '../core/types';
@@ -70,6 +79,7 @@ const mockTheme = themeById('space');
 describe('Sling Birds: Angles & Physics Lab Engine & UI', () => {
   beforeEach(() => {
     localStorage.clear();
+    setGameLevel(`rlw.slingBirds.pro.level.${mockProfile.id}`, 0);
     const noop = () => {};
     const mockGradient = { addColorStop: noop };
     const ctxProxy = new Proxy(
@@ -421,5 +431,93 @@ describe('Sling Birds: Angles & Physics Lab Engine & UI', () => {
     // Clicking Grown-Up Approve opens the Adult Math Gate!
     fireEvent.click(screen.getByRole('button', { name: /Grown-Up Approve/i }));
     expect(screen.getByText(/Grown-ups only/i)).toBeTruthy();
+  });
+
+  it('plays audio explainers at the start of every world and whenever a level introduces a new mechanic', () => {
+    // 1. Every single world has a complete "what is different" + "why it matters" audio briefing
+    for (const w of GRAVITY_WORLDS) {
+      const exp = WORLD_EXPLAINERS[w.id];
+      expect(exp.whatIsDifferent.length).toBeGreaterThan(20);
+      expect(exp.whyItMatters.length).toBeGreaterThan(20);
+      expect(exp.spokenScript.length).toBeGreaterThan(40);
+    }
+
+    // 2. Simulating sequential progression Lv 1..72 triggers all 8 world briefings and every new mechanic
+    const seenWorlds = new Set<GravityWorldId>();
+    const seenMechs = new Set<MechanicExplainerId>();
+    const worldStarts: number[] = [];
+    const triggeredMechs = new Map<number, MechanicExplainerId>();
+
+    for (const lvl of SLING_BIRDS_LEVELS) {
+      const plan = planLevelEntryExplainer(lvl, seenWorlds, seenMechs, 'Rowan');
+      if (plan.shouldOpenWorldCard) {
+        worldStarts.push(lvl.id);
+        expect(plan.immediateSpeech).toBeTruthy();
+        seenWorlds.add(lvl.world);
+        for (const m of plan.mechanicsToMarkSeen) seenMechs.add(m);
+        // Simulate dismissing the World Briefing Card ("Let's Play!")
+        const afterCard = planLevelEntryExplainer(lvl, seenWorlds, seenMechs, 'Rowan');
+        if (afterCard.primaryNewMechanic && afterCard.immediateSpeech) {
+          triggeredMechs.set(lvl.id, afterCard.primaryNewMechanic.id);
+          for (const m of afterCard.mechanicsToMarkSeen) seenMechs.add(m);
+        }
+      } else if (plan.primaryNewMechanic && plan.immediateSpeech) {
+        triggeredMechs.set(lvl.id, plan.primaryNewMechanic.id);
+        for (const m of plan.mechanicsToMarkSeen) seenMechs.add(m);
+      }
+    }
+
+    expect(worldStarts).toEqual([1, 10, 19, 28, 37, 46, 55, 64]);
+    expect(triggeredMechs.get(2)).toBe('bird_blues');
+    expect(triggeredMechs.get(3)).toBe('bird_chuck');
+    expect(triggeredMechs.get(4)).toBe('bird_matilda');
+    expect(triggeredMechs.get(5)).toBe('bird_bomb');
+    expect(triggeredMechs.get(6)).toBe('mat_tnt');
+    expect(triggeredMechs.get(7)).toBe('mat_steel_shield');
+    expect(triggeredMechs.get(8)).toBe('bird_terence');
+    expect(triggeredMechs.get(9)).toBe('mech_golden_egg');
+    expect(triggeredMechs.get(10)).toBe('mech_ramp');
+    expect(triggeredMechs.get(11)).toBe('mech_seesaw');
+    expect(triggeredMechs.get(12)).toBe('mech_pendulum');
+    expect(triggeredMechs.get(13)).toBe('mech_bounce_pad');
+    expect(triggeredMechs.get(15)).toBe('bird_hal');
+    expect(triggeredMechs.get(22)).toBe('wind_lunar_jet');
+    expect(triggeredMechs.get(30)).toBe('wind_volcano_updraft');
+    expect(triggeredMechs.get(38)).toBe('wind_mars_dust_devil');
+    expect(triggeredMechs.get(47)).toBe('wind_reef_bubbles');
+    expect(triggeredMechs.get(57)).toBe('wind_jupiter_storm');
+    expect(triggeredMechs.get(67)).toBe('wind_comet_jet');
+
+    // On-demand briefing covers world physics + level strategy + why it matters without raw °/× symbols
+    const reefBrief = buildLevelAudioBriefing(SLING_BIRDS_LEVELS[45]);
+    expect(reefBrief).toMatch(/Coral Reef/i);
+    expect(reefBrief).not.toMatch(/[°×]/);
+
+    // 3. UI check: World 1 opens briefing card & speaks, dismissing closes it, Lv 2 speaks Blues/Ice explainer
+    const speakMock = vi.mocked(speak);
+    speakMock.mockClear();
+    saveContinuousPlaySeconds(mockProfile.id, 30, Date.now());
+    localStorage.setItem(`rlw.slingBirds.pro.stars.${mockProfile.id}`, JSON.stringify({ 1: 2 }));
+
+    render(<SlingBirds profile={mockProfile} theme={mockTheme} onExit={vi.fn()} />);
+
+    expect(screen.getByRole('dialog', { name: /World physics briefing/i })).toBeTruthy();
+    expect(speakMock).toHaveBeenCalledWith(expect.stringMatching(/Welcome to Sunny Meadow/i));
+
+    fireEvent.click(screen.getByRole('button', { name: /Let’s Play/i }));
+    expect(screen.queryByRole('dialog', { name: /World physics briefing/i })).toBeNull();
+
+    // Jump to unlocked Mission 2 -> automatically speaks Blues & Ice explainer and shows spotlight badge!
+    speakMock.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /Levels \(1\/72\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mission 2' }));
+
+    expect(speakMock).toHaveBeenCalledWith(expect.stringMatching(/fragile ice/i));
+    expect(screen.getByText(/New in This Mission/i)).toBeTruthy();
+
+    // On-demand Explain Level button speaks the current mission briefing anytime
+    speakMock.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /Explain Level/i }));
+    expect(speakMock).toHaveBeenCalledWith(expect.stringMatching(/Ice Palace Row/i));
   });
 });
