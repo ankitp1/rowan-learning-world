@@ -1641,16 +1641,15 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
   return (
     <div
       className={`screen sling-birds-screen theme-${theme.id}`}
-      style={{ maxWidth: '1080px', margin: '0 auto', width: '100%', paddingBottom: '18px' }}
     >
       {sim.phase === 'won' && !legacy && <Confetti />}
 
       {/* Top Bar with 30-Minute Continuous Play Timer */}
-      <header className="topbar" style={{ width: '100%', marginBottom: '6px' }}>
+      <header className="topbar sling-topbar" style={{ width: '100%', marginBottom: '6px' }}>
         <button className="back" onClick={onExit} aria-label="Back to Games Island">
           ⬅
         </button>
-        <div style={{ flex: 1, textAlign: 'left' }}>
+        <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
           <h2 style={{ margin: 0, fontSize: '21px', fontWeight: 900, color: '#ffffff' }}>
             🐦 Sling Birds: Angles &amp; Physics Lab
           </h2>
@@ -1709,7 +1708,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
       {/* World Gravity Selector OR Sandbox Builder Toolbar */}
       {!sandboxMode ? (
         <div
-          className="row justify-center align-center gap-6"
+          className="row justify-center align-center gap-6 sling-world-bar"
           style={{ flexWrap: 'wrap', marginBottom: '6px' }}
           role="group"
           aria-label="Gravity Worlds"
@@ -1761,7 +1760,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
         </div>
       ) : (
         <div
-          className="row justify-center align-center gap-6"
+          className="row justify-center align-center gap-6 sling-world-bar sling-sandbox-bar"
           style={{
             flexWrap: 'wrap',
             marginBottom: '6px',
@@ -1847,285 +1846,288 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
         </div>
       )}
 
-      {/* Interactive 2D Physics Stage Canvas */}
-      <div
-        style={{
-          width: '100%',
-          maxWidth: '980px',
-          margin: '0 auto 8px',
-          borderRadius: '22px',
-          overflow: 'hidden',
-          border: `4px solid ${worldMeta.accent}`,
-          boxShadow: '0 10px 28px rgba(0,0,0,0.42)',
-          background: '#0f172a',
-          touchAction: 'none',
-        }}
-      >
-        <canvas
-          ref={canvasRef}
-          width={WORLD_WIDTH}
-          height={WORLD_HEIGHT}
-          aria-label={`Sling Birds physics field for ${activeLevel.title}`}
-          style={{ width: '100%', height: 'auto', display: 'block', cursor: 'crosshair' }}
-          onMouseDown={(e) => handleCanvasPointerDown(e.clientX, e.clientY)}
-          onMouseMove={(e) => handleCanvasPointerMove(e.clientX, e.clientY)}
-          onMouseUp={handleCanvasPointerUp}
-          onMouseLeave={() => {
-            if (isDraggingSling) setIsDraggingSling(false);
+      <div className="sling-main-deck">
+        {/* Interactive 2D Physics Stage Canvas */}
+        <div
+          className="sling-canvas-wrap"
+          style={{
+            borderRadius: '22px',
+            overflow: 'hidden',
+            border: `4px solid ${worldMeta.accent}`,
+            boxShadow: '0 10px 28px rgba(0,0,0,0.42)',
+            background: '#0f172a',
+            touchAction: 'none',
           }}
-          onTouchStart={(e) => {
-            const t = e.touches[0];
-            if (t) handleCanvasPointerDown(t.clientX, t.clientY);
-          }}
-          onTouchMove={(e) => {
-            const t = e.touches[0];
-            if (t) handleCanvasPointerMove(t.clientX, t.clientY);
-          }}
-          onTouchEnd={handleCanvasPointerUp}
-        />
-      </div>
-
-      {/* Touch & TV Remote Aiming + Launch + X-Ray Control Deck */}
-      <div
-        className="row justify-between align-center"
-        style={{
-          maxWidth: '980px',
-          margin: '0 auto 8px',
-          padding: '8px 12px',
-          background: 'rgba(15, 23, 42, 0.86)',
-          borderRadius: '18px',
-          border: '2px solid rgba(255,255,255,0.2)',
-          flexWrap: 'wrap',
-          gap: '8px',
-        }}
-      >
-        {/* Angle Dial Buttons */}
-        <div className="row align-center gap-6">
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
-            onClick={() => setAngleDeg((a) => Math.max(4, a - 5))}
-            disabled={sim.phase !== 'aiming'}
-            aria-label="Decrease angle"
-          >
-            🔽 -5°
-          </button>
-          <span style={{ fontSize: '14px', fontWeight: 900, color: '#fde047', minWidth: '92px' }}>
-            📐 {angleDeg}° {angleDeg >= 42 && angleDeg <= 48 ? '⭐' : ''}
-          </span>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
-            onClick={() => setAngleDeg((a) => Math.min(82, a + 5))}
-            disabled={sim.phase !== 'aiming'}
-            aria-label="Increase angle"
-          >
-            🔼 +5°
-          </button>
-        </div>
-
-        {/* Power Dial Buttons */}
-        <div className="row align-center gap-6">
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
-            onClick={() => setPowerPct((p) => Math.max(20, p - 10))}
-            disabled={sim.phase !== 'aiming'}
-            aria-label="Decrease power"
-          >
-            ➖
-          </button>
-          <span style={{ fontSize: '14px', fontWeight: 900, color: '#38bdf8', minWidth: '88px' }}>
-            ⚡ {powerPct}%
-          </span>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
-            onClick={() => setPowerPct((p) => Math.min(100, p + 10))}
-            disabled={sim.phase !== 'aiming'}
-            aria-label="Increase power"
-          >
-            ➕
-          </button>
-        </div>
-
-        {/* Primary Launch / Mid-Air Superpower + X-Ray + Reset */}
-        <div className="row align-center gap-8" style={{ flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={handleFireOrAbility}
-            disabled={
-              timeLocked ||
-              (sim.phase !== 'aiming' && sim.phase !== 'flying') ||
-              (sim.phase === 'aiming' && sim.queue.length === 0)
-            }
-            style={{
-              padding: '9px 20px',
-              fontSize: '16px',
-              fontWeight: 900,
-              borderRadius: '18px',
-              background: sim.phase === 'flying' ? '#f97316' : undefined,
+        >
+          <canvas
+            ref={canvasRef}
+            width={WORLD_WIDTH}
+            height={WORLD_HEIGHT}
+            aria-label={`Sling Birds physics field for ${activeLevel.title}`}
+            style={{ width: '100%', height: 'auto', display: 'block', cursor: 'crosshair' }}
+            onMouseDown={(e) => handleCanvasPointerDown(e.clientX, e.clientY)}
+            onMouseMove={(e) => handleCanvasPointerMove(e.clientX, e.clientY)}
+            onMouseUp={handleCanvasPointerUp}
+            onMouseLeave={() => {
+              if (isDraggingSling) setIsDraggingSling(false);
             }}
-          >
-            {sim.phase === 'flying'
-              ? '⚡ TAP BIRD POWER!'
-              : `🚀 Launch ${currentLoadedBird ? currentLoadedBird.name : 'Bird'}!`}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={handleToggleXray}
-            aria-pressed={xrayOn}
-            style={{
-              padding: '8px 13px',
-              fontSize: '13.5px',
-              fontWeight: 800,
-              borderRadius: '15px',
-              background: xrayOn ? '#fde047' : undefined,
-              color: xrayOn ? '#0f172a' : undefined,
+            onTouchStart={(e) => {
+              const t = e.touches[0];
+              if (t) handleCanvasPointerDown(t.clientX, t.clientY);
             }}
-          >
-            🔍 X-Ray Hint
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              sfx.tap();
-              resetSimulation();
+            onTouchMove={(e) => {
+              const t = e.touches[0];
+              if (t) handleCanvasPointerMove(t.clientX, t.clientY);
             }}
-            style={{ padding: '8px 13px', fontSize: '13.5px', fontWeight: 800, borderRadius: '15px' }}
-          >
-            ↺ Reset
-          </button>
-        </div>
-      </div>
-
-      {/* Companion Voice & Visual Shot-Comparison Coach Card */}
-      <div
-        style={{
-          maxWidth: '980px',
-          margin: '0 auto',
-          background: 'rgba(255, 255, 255, 0.96)',
-          borderRadius: '18px',
-          border: `3px solid ${lastGhost ? gradeColor(lastGhost.grade) : '#10b981'}`,
-          padding: '10px 14px',
-          color: '#0f172a',
-          textAlign: 'left',
-          boxShadow: '0 6px 16px rgba(0,0,0,0.22)',
-        }}
-      >
-        <div className="row align-center gap-10" style={{ justifyContent: 'flex-start', flexWrap: 'wrap' }}>
-          <HelperAvatar
-            theme={theme}
-            size={44}
-            mood={
-              sim.phase === 'won' || lastGhost?.grade === 'phenomenal'
-                ? 'cheer'
-                : 'talking'
-            }
+            onTouchEnd={handleCanvasPointerUp}
           />
-          <div style={{ flex: 1, minWidth: '220px' }}>
-            <div style={{ fontSize: '13px', fontWeight: 900, color: '#047857' }}>
-              {companionName}’s Physics Coach
-              {currentLoadedBird
-                ? ` · Up Next: ${currentLoadedBird.name} (${currentLoadedBird.powerName} — ${currentLoadedBird.bestAgainst})`
-                : ''}
+        </div>
+
+        <div className="sling-side-panel">
+          {/* Touch & TV Remote Aiming + Launch + X-Ray Control Deck */}
+          <div
+            className="row justify-between align-center sling-controls-card"
+            style={{
+              padding: '8px 12px',
+              background: 'rgba(15, 23, 42, 0.86)',
+              borderRadius: '18px',
+              border: '2px solid rgba(255,255,255,0.2)',
+              flexWrap: 'wrap',
+              gap: '8px',
+            }}
+          >
+            <div className="sling-tv-remote-hint">
+              📺 Remote: <b>▲▼</b> Angle · <b>◀▶</b> Power · <b>OK</b> Launch / Bird Power
             </div>
-            <div style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b', marginTop: '2px' }}>
-              {coachBanner}
+
+            {/* Angle Dial Buttons */}
+            <div className="row align-center gap-6">
+              <button
+                type="button"
+                className="btn"
+                style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
+                onClick={() => setAngleDeg((a) => Math.max(4, a - 5))}
+                disabled={sim.phase !== 'aiming'}
+                aria-label="Decrease angle"
+              >
+                🔽 -5°
+              </button>
+              <span style={{ fontSize: '14px', fontWeight: 900, color: '#fde047', minWidth: '92px' }}>
+                📐 {angleDeg}° {angleDeg >= 42 && angleDeg <= 48 ? '⭐' : ''}
+              </span>
+              <button
+                type="button"
+                className="btn"
+                style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
+                onClick={() => setAngleDeg((a) => Math.min(82, a + 5))}
+                disabled={sim.phase !== 'aiming'}
+                aria-label="Increase angle"
+              >
+                🔼 +5°
+              </button>
             </div>
-            {newMechanicSpotlight && !sandboxMode && (
-              <div
+
+            {/* Power Dial Buttons */}
+            <div className="row align-center gap-6">
+              <button
+                type="button"
+                className="btn"
+                style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
+                onClick={() => setPowerPct((p) => Math.max(20, p - 10))}
+                disabled={sim.phase !== 'aiming'}
+                aria-label="Decrease power"
+              >
+                ➖
+              </button>
+              <span style={{ fontSize: '14px', fontWeight: 900, color: '#38bdf8', minWidth: '88px' }}>
+                ⚡ {powerPct}%
+              </span>
+              <button
+                type="button"
+                className="btn"
+                style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
+                onClick={() => setPowerPct((p) => Math.min(100, p + 10))}
+                disabled={sim.phase !== 'aiming'}
+                aria-label="Increase power"
+              >
+                ➕
+              </button>
+            </div>
+
+            {/* Primary Launch / Mid-Air Superpower + X-Ray + Reset */}
+            <div className="row align-center gap-8" style={{ flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={handleFireOrAbility}
+                disabled={
+                  timeLocked ||
+                  (sim.phase !== 'aiming' && sim.phase !== 'flying') ||
+                  (sim.phase === 'aiming' && sim.queue.length === 0)
+                }
                 style={{
-                  marginTop: '6px',
-                  padding: '6px 10px',
-                  borderRadius: '12px',
-                  background: '#fef3c7',
-                  border: '2px solid #f59e0b',
-                  fontSize: '12.5px',
-                  fontWeight: 800,
-                  color: '#78350f',
+                  padding: '9px 20px',
+                  fontSize: '16px',
+                  fontWeight: 900,
+                  borderRadius: '18px',
+                  background: sim.phase === 'flying' ? '#f97316' : undefined,
                 }}
               >
-                {newMechanicSpotlight.badge} <b>New in This Mission — {newMechanicSpotlight.title}</b>{' '}
-                <span>What changed: {newMechanicSpotlight.whatIsDifferent}</span>{' '}
-                <span>Why it matters: {newMechanicSpotlight.whyItMatters}</span>
+                {sim.phase === 'flying'
+                  ? '⚡ TAP BIRD POWER!'
+                  : `🚀 Launch ${currentLoadedBird ? currentLoadedBird.name : 'Bird'}!`}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={handleToggleXray}
+                aria-pressed={xrayOn}
+                style={{
+                  padding: '8px 13px',
+                  fontSize: '13.5px',
+                  fontWeight: 800,
+                  borderRadius: '15px',
+                  background: xrayOn ? '#fde047' : undefined,
+                  color: xrayOn ? '#0f172a' : undefined,
+                }}
+              >
+                🔍 X-Ray Hint
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  sfx.tap();
+                  resetSimulation();
+                }}
+                style={{ padding: '8px 13px', fontSize: '13.5px', fontWeight: 800, borderRadius: '15px' }}
+              >
+                ↺ Reset
+              </button>
+            </div>
+          </div>
+
+          {/* Companion Voice & Visual Shot-Comparison Coach Card */}
+          <div
+            className="sling-coach-card"
+            style={{
+              background: 'rgba(255, 255, 255, 0.96)',
+              borderRadius: '18px',
+              border: `3px solid ${lastGhost ? gradeColor(lastGhost.grade) : '#10b981'}`,
+              padding: '10px 14px',
+              color: '#0f172a',
+              textAlign: 'left',
+              boxShadow: '0 6px 16px rgba(0,0,0,0.22)',
+            }}
+          >
+            <div className="row align-center gap-10" style={{ justifyContent: 'flex-start', flexWrap: 'wrap' }}>
+              <HelperAvatar
+                theme={theme}
+                size={44}
+                mood={
+                  sim.phase === 'won' || lastGhost?.grade === 'phenomenal'
+                    ? 'cheer'
+                    : 'talking'
+                }
+              />
+              <div style={{ flex: 1, minWidth: '200px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 900, color: '#047857' }}>
+                  {companionName}’s Physics Coach
+                  {currentLoadedBird
+                    ? ` · Up Next: ${currentLoadedBird.name} (${currentLoadedBird.powerName} — ${currentLoadedBird.bestAgainst})`
+                    : ''}
+                </div>
+                <div style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b', marginTop: '2px' }}>
+                  {coachBanner}
+                </div>
+                {newMechanicSpotlight && !sandboxMode && (
+                  <div
+                    style={{
+                      marginTop: '6px',
+                      padding: '6px 10px',
+                      borderRadius: '12px',
+                      background: '#fef3c7',
+                      border: '2px solid #f59e0b',
+                      fontSize: '12.5px',
+                      fontWeight: 800,
+                      color: '#78350f',
+                    }}
+                  >
+                    {newMechanicSpotlight.badge} <b>New in This Mission — {newMechanicSpotlight.title}</b>{' '}
+                    <span>What changed: {newMechanicSpotlight.whatIsDifferent}</span>{' '}
+                    <span>Why it matters: {newMechanicSpotlight.whyItMatters}</span>
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                className="btn"
+                onClick={handleExplainLevel}
+                aria-label="Explain Level"
+                style={{
+                  padding: '7px 13px',
+                  fontSize: '13px',
+                  fontWeight: 900,
+                  borderRadius: '14px',
+                  background: '#0284c7',
+                  color: '#ffffff',
+                }}
+              >
+                🔊 Explain Level
+              </button>
+            </div>
+
+            {/* Shot-by-Shot Visual Comparison Chips (Shows Rowan which attempts did well vs. missed!) */}
+            {sim.ghostShots.length > 0 && (
+              <div
+                className="row align-center gap-6"
+                style={{ justifyContent: 'flex-start', flexWrap: 'wrap', marginTop: '8px' }}
+              >
+                <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>
+                  📊 Your Shots:
+                </span>
+                {sim.ghostShots.map((gs) => {
+                  const col = gradeColor(gs.grade);
+                  const icon =
+                    gs.grade === 'phenomenal'
+                      ? '🌟'
+                      : gs.grade === 'good'
+                      ? '👍'
+                      : gs.grade === 'partial'
+                      ? '🔨'
+                      : gs.grade === 'overshot'
+                      ? '🚀 Over'
+                      : '↘️ Short';
+                  return (
+                    <button
+                      key={`gs-chip-${gs.shotNumber}`}
+                      type="button"
+                      onClick={() => {
+                        // Tapping any past shot reloads its angle & power so Rowan can tweak from it!
+                        sfx.tap();
+                        setAngleDeg(gs.angleDeg);
+                        setPowerPct(gs.powerPct);
+                      }}
+                      title="Tap to copy this shot's angle & power"
+                      style={{
+                        background: '#0f172a',
+                        color: col,
+                        border: `2px solid ${col}`,
+                        borderRadius: '999px',
+                        padding: '2px 10px',
+                        fontSize: '12px',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      #{gs.shotNumber}: {gs.angleDeg}° · {gs.powerPct}% ({icon})
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
-          <button
-            type="button"
-            className="btn"
-            onClick={handleExplainLevel}
-            aria-label="Explain Level"
-            style={{
-              padding: '7px 13px',
-              fontSize: '13px',
-              fontWeight: 900,
-              borderRadius: '14px',
-              background: '#0284c7',
-              color: '#ffffff',
-            }}
-          >
-            🔊 Explain Level
-          </button>
         </div>
-
-        {/* Shot-by-Shot Visual Comparison Chips (Shows Rowan which attempts did well vs. missed!) */}
-        {sim.ghostShots.length > 0 && (
-          <div
-            className="row align-center gap-6"
-            style={{ justifyContent: 'flex-start', flexWrap: 'wrap', marginTop: '8px' }}
-          >
-            <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>
-              📊 Your Shots:
-            </span>
-            {sim.ghostShots.map((gs) => {
-              const col = gradeColor(gs.grade);
-              const icon =
-                gs.grade === 'phenomenal'
-                  ? '🌟'
-                  : gs.grade === 'good'
-                  ? '👍'
-                  : gs.grade === 'partial'
-                  ? '🔨'
-                  : gs.grade === 'overshot'
-                  ? '🚀 Over'
-                  : '↘️ Short';
-              return (
-                <button
-                  key={`gs-chip-${gs.shotNumber}`}
-                  type="button"
-                  onClick={() => {
-                    // Tapping any past shot reloads its angle & power so Rowan can tweak from it!
-                    sfx.tap();
-                    setAngleDeg(gs.angleDeg);
-                    setPowerPct(gs.powerPct);
-                  }}
-                  title="Tap to copy this shot's angle & power"
-                  style={{
-                    background: '#0f172a',
-                    color: col,
-                    border: `2px solid ${col}`,
-                    borderRadius: '999px',
-                    padding: '2px 10px',
-                    fontSize: '12px',
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                  }}
-                >
-                  #{gs.shotNumber}: {gs.angleDeg}° · {gs.powerPct}% ({icon})
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {/* WORLD START SCIENCE & AUDIO BRIEFING OVERLAY */}
@@ -2137,7 +2139,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
           aria-label="World physics briefing"
         >
           <div
-            className="card"
+            className="card sling-dark-card"
             style={{
               maxWidth: '510px',
               padding: '24px',
@@ -2342,7 +2344,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
       {showLevelsModal && (
         <div className="overlay" style={{ zIndex: 92 }} onClick={() => setShowLevelsModal(false)}>
           <div
-            className="card"
+            className="card sling-dark-card"
             onClick={(e) => e.stopPropagation()}
             style={{
               maxWidth: '620px',

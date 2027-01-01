@@ -42,13 +42,22 @@ export function getDeviceType(): DeviceType {
   const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
   // Mobile phones stay classified as `mobile` in BOTH portrait AND landscape
-  if (MOBILE_PHONE_UA_REGEX.test(ua) || shortEdge < 600 || (!isLandscape && w < 768)) {
+  if (
+    MOBILE_PHONE_UA_REGEX.test(ua) ||
+    (!isLandscape && w < 768) ||
+    (hasTouch && shortEdge < 600)
+  ) {
     return 'mobile';
   }
 
-  // 16:9 large landscape display without touch pointers is a TV or TV-connected screen
-  if (isLandscape && !hasTouch && ratio >= 1.6 && ratio <= 1.9 && (w >= 1200 || h >= 700)) {
+  // 16:9 landscape display without touch pointers is a TV or TV-connected screen
+  // (includes 960×540 Android TV / Chromecast WebViews at DPR=2 as well as 1280×720 / 1920×1080)
+  if (isLandscape && !hasTouch && ratio >= 1.6 && ratio <= 1.9 && w >= 900 && h >= 500) {
     return 'tv';
+  }
+
+  if (shortEdge < 600) {
+    return 'mobile';
   }
 
   if (w <= 1024 && hasTouch) {
