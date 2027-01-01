@@ -112,12 +112,6 @@ function mesa(cx: number, height: number, w: number): Part & { topY: number } {
   };
 }
 
-/** A separate lookout: helmet pig in a small stone hut on a steel mesa (needs its own bird). */
-function outpost(cx: number, height: number, kind: PigKind = 'h'): Part {
-  const m = mesa(cx, height, 100);
-  return merge(m, hut(cx, { base: m.topY, post: 'stone', roof: 'wood', span: 70, h: 60, pig: kind }));
-}
-
 function tnt(cx: number, base = G, s = 36): Part {
   return { blocks: [{ x: cx, y: base - s / 2, w: s, h: s, material: 'tnt', isKeystone: true }] };
 }
@@ -234,22 +228,21 @@ const MEADOW: SlingLevel[] = [
   'Ice is fragile. Three small Blues cover more width than one bird.'),
 
   lvl(3, 'meadow', 'Timber Skyscraper', ['chuck', 'chuck', 'red'], [
-    outpost(880, 120),
-    tower(700, [{ pig: 'h', key: true }, { pig: 'n' }, { pig: 'n', top: 'n' }]),
+    hut(555, { post: 'wood', roof: 'wood', pig: 'n', key: true }),
+    tower(715, [{ pig: 'h', key: true }, { pig: 'n' }, { pig: 'n', top: 'n' }]),
   ], 'A three-floor wooden skyscraper! Dash Chuck into the middle floor.',
   'Chuck is super strong against wood. Breaking the middle makes the top fall too.'),
 
   lvl(4, 'meadow', 'Stone Shield Wall', ['matilda', 'bomb', 'red'], [
-    outpost(420, 150),
-    wall(520, 130, 'stone', G, 28),
-    hut(660, { post: 'wood', roof: 'stone', pig: 'h' }),
-    hut(790, { post: 'wood', pig: 'n', top: 'n' }),
+    wall(515, 125, 'stone', G, 28),
+    hut(645, { post: 'wood', roof: 'stone', pig: 'h', key: true }),
+    hut(765, { post: 'wood', roof: 'ice', pig: 'n', top: 'n' }),
   ], 'A tall stone wall guards the front. Lob high over it, then drop an egg!',
   'A higher angle makes a taller arc — that is how you get over walls.'),
 
   lvl(5, 'meadow', 'Bunker of Stone', ['bomb', 'terence', 'bomb'], [
-    outpost(850, 100),
-    tower(680, [{ post: 'stone', roof: 'stone', pig: 'h', key: true, span: 100 }, { post: 'stone', roof: 'wood', pig: 'k' }]),
+    hut(555, { post: 'stone', roof: 'stone', pig: 'h', key: true }),
+    tower(705, [{ post: 'stone', roof: 'stone', pig: 'h', key: true, span: 100 }, { post: 'stone', roof: 'wood', pig: 'k' }]),
   ], 'Solid stone bunker! Only Bomb blasts and heavy Terence can crack it.',
   'Stone is heavy and tough. Big mass or explosions are needed.'),
 
@@ -268,19 +261,19 @@ const MEADOW: SlingLevel[] = [
   ], 'The front door is unbreakable steel! Go over the top and drop eggs straight down.',
   'Matilda’s egg falls straight down because gravity pulls it down.'),
 
-  lvl(8, 'meadow', 'Twin Towers Bridge', ['terence', 'blues', 'chuck', 'red'], [
-    tower(600, [{ pig: 'n' }, { post: 'ice', pig: 'n' }]),
-    tower(800, [{ pig: 'h' }, { post: 'ice', pig: 'n' }]),
-    block(700, G - 196 - 9, 240, 18, 'wood'),
-    pig(700, G - 214, 'n'),
+  lvl(8, 'meadow', 'Twin Towers Bridge', ['terence', 'blues', 'red', 'chuck'], [
+    tower(580, [{ pig: 'n' }, { post: 'ice', pig: 'n' }]),
+    tower(740, [{ pig: 'h' }, { post: 'ice', pig: 'n' }]),
+    block(660, G - 196 - 9, 200, 18, 'wood'),
+    pig(660, G - 214, 'n'),
   ], 'A wooden bridge joins two towers. Knock one tower into the other!',
   'Falling blocks carry energy and can knock over the next tower like dominoes.'),
 
   lvl(9, 'meadow', 'Meadow Fortress', ['terence', 'bomb', 'chuck', 'blues'], [
     hut(560, { post: 'ice', pig: 'n' }),
     tower(700, [{ post: 'stone', roof: 'stone', pig: 'h', span: 100 }, { pig: 'n' }, { post: 'ice', top: 'k' }]),
-    hut(850, { post: 'wood', pig: 'h' }),
-    egg(850, 250),
+    hut(815, { post: 'wood', pig: 'h' }),
+    egg(815, 250),
   ], 'Meadow Fortress! Five piggies and a King on top. Plan which bird goes where.',
   'Each bird is best at one material. Match birds to blocks!'),
 ];
@@ -289,80 +282,80 @@ const MEADOW: SlingLevel[] = [
 const MACHINES: SlingLevel[] = [
   lvl(10, 'machines', 'Double Ramp Rumble', ['red', 'chuck', 'bomb'], [
     rampBoulder(520, 320, 190, 0.32),
-    hut(720, { post: 'stone', roof: 'wood', pig: 'h' }),
-    hut(840, { post: 'wood', pig: 'n' }),
+    hut(710, { post: 'stone', roof: 'wood', pig: 'h' }),
+    hut(815, { post: 'wood', pig: 'n' }),
   ], 'Break the wooden plank holding the boulder so it drops onto the ramp and rolls into the forts!',
   'A boulder up high has stored energy. Free it and it turns into rolling energy.'),
 
   lvl(11, 'machines', 'Seesaw Sky Shot', ['matilda', 'bomb', 'chuck'], [
-    seesaw(520),
-    mesa(770, 170, 160),
-    hut(770, { base: G - 170, post: 'ice', pig: 'k', h: 70 }),
-    hut(900, { post: 'wood', pig: 'n' }),
+    seesaw(500),
+    hut(645, { post: 'wood', pig: 'n' }),
+    mesa(775, 170, 150),
+    hut(775, { base: G - 170, post: 'ice', pig: 'k', h: 70 }),
   ], 'Drop weight on the LEFT side of the seesaw to fling the boulder up at the King!',
   'A lever: push one side down and the other side flies up.'),
 
   lvl(12, 'machines', 'Pendulum Alley', ['chuck', 'blues', 'red'], [
-    pendulum(600, 250, 22, 640, 110),
-    pendulum(760, 250, 22, 800, 110),
-    hut(660, { post: 'stone', roof: 'ice', pig: 'h' }),
-    hut(820, { post: 'stone', roof: 'ice', pig: 'h' }),
+    pendulum(590, 250, 22, 630, 110),
+    pendulum(745, 250, 22, 785, 110),
+    hut(650, { post: 'stone', roof: 'ice', pig: 'h' }),
+    hut(805, { post: 'stone', roof: 'ice', pig: 'h' }),
   ], 'Two wrecking balls hang over two forts. Cut the ropes!',
   'A swinging ball builds speed as it falls — that is a pendulum.'),
 
   lvl(13, 'machines', 'Trampoline Tunnel', ['red', 'chuck', 'bomb'], [
     block(700, 250, 320, 20, 'steel', { isStatic: true }),
-    wall(545, 180, 'steel', G, 22),
+    wall(545, 130, 'steel', 390, 22),
     hut(640, { post: 'ice', pig: 'n' }),
-    tnt(735),
-    hut(820, { post: 'wood', pig: 'h' }),
+    tnt(730),
+    hut(810, { post: 'wood', pig: 'h' }),
     pad(460, 96, -0.14),
   ], 'A low steel ceiling! Bounce off the purple pad and skip under it.',
   'When something bounces, it leaves at the same angle it arrived.'),
 
   lvl(14, 'machines', 'Boulder Domino Run', ['chuck', 'bomb', 'terence'], [
-    rampBoulder(500, 300, 170, 0.3, 22),
-    tnt(640),
-    tower(730, [{ post: 'stone', roof: 'wood', pig: 'h' }, { post: 'wood', pig: 'n' }]),
-    hut(860, { post: 'wood', pig: 'n' }),
+    rampBoulder(490, 300, 170, 0.3, 22),
+    tnt(625),
+    tower(710, [{ post: 'stone', roof: 'wood', pig: 'h' }, { post: 'wood', pig: 'n' }]),
+    hut(820, { post: 'wood', pig: 'n' }),
   ], 'Start the chain: plank → boulder → ramp → TNT → tower!',
   'One small push can start a big chain reaction.'),
 
-  lvl(15, 'machines', 'Hal’s Back Door', ['hal', 'hal', 'bomb'], [
-    wall(600, 190, 'steel', G, 24),
-    ledge(665, 290, 130),
-    pig(660, G, 'k'),
-    tnt(705),
-    block(735, G - 40, 18, 80, 'wood', { isKeystone: true }),
-    hut(880, { post: 'ice', pig: 'n' }),
+  lvl(15, 'machines', 'Hal’s Back Door', ['hal', 'bomb', 'hal'], [
+    hut(465, { post: 'ice', pig: 'n', span: 68 }),
+    wall(545, 175, 'steel', G, 24),
+    ledge(605, 305, 120),
+    pig(600, G, 'k'),
+    tnt(645),
+    block(675, G - 40, 18, 80, 'wood', { isKeystone: true }),
   ], 'Steel in front and on top. Send Hal past the fort and boomerang back in!',
   'Hal curves backward, so he can hit targets from behind.'),
 
   lvl(16, 'machines', 'Seesaw + Pendulum', ['matilda', 'chuck', 'bomb'], [
-    seesaw(500),
-    pendulum(720, 240, 22, 760, 100),
-    hut(780, { post: 'stone', roof: 'wood', pig: 'h', span: 100 }),
-    mesa(900, 120, 90),
-    pig(900, G - 120, 'n'),
+    seesaw(490),
+    pendulum(700, 240, 22, 740, 100),
+    hut(755, { post: 'stone', roof: 'wood', pig: 'h', span: 100 }),
+    mesa(825, 115, 86),
+    pig(825, G - 115, 'n'),
   ], 'Two machines at once! Use the lever AND the wrecking ball.',
   'Machines help you move heavy things with less effort.'),
 
-  lvl(17, 'machines', 'Bounce to the Cave', ['blues', 'chuck', 'bomb', 'red'], [
-    block(690, 230, 300, 20, 'steel', { isStatic: true }),
-    wall(530, 200, 'steel', G, 22),
-    tower(700, [{ post: 'ice', pig: 'n' }, { post: 'ice', pig: 'h' }]),
-    hut(840, { post: 'wood', pig: 'n' }),
-    pad(440, 90, -0.16),
+  lvl(17, 'machines', 'Bounce to the Cave', ['blues', 'red', 'bomb', 'chuck'], [
+    block(680, 230, 320, 20, 'steel', { isStatic: true }),
+    wall(530, 130, 'steel', 370, 22),
+    tower(660, [{ post: 'ice', pig: 'n' }, { post: 'ice', pig: 'h' }]),
+    hut(775, { post: 'wood', pig: 'n' }),
+    pad(440, 96, -0.16),
   ], 'The cave roof is low! Bounce under and split The Blues inside the cave.',
   'Low, flat shots fly under things; high shots go over them.'),
 
   lvl(18, 'machines', 'Grand Gadget Machine', ['chuck', 'matilda', 'bomb', 'terence'], [
-    rampBoulder(470, 290, 170, 0.3, 22),
-    tnt(610),
-    pendulum(760, 210, 23, 790, 80),
-    tower(770, [{ post: 'stone', roof: 'wood', pig: 'h', span: 110 }, { post: 'wood', roof: 'ice', pig: 'n' }]),
-    hut(890, { post: 'stone', roof: 'wood', pig: 'k', span: 96 }),
-    egg(900, 200),
+    rampBoulder(460, 290, 165, 0.3, 22),
+    tnt(590),
+    pendulum(700, 210, 23, 730, 80),
+    tower(705, [{ post: 'stone', roof: 'wood', pig: 'h', span: 105 }, { post: 'wood', roof: 'ice', pig: 'n' }]),
+    hut(815, { post: 'stone', roof: 'wood', pig: 'k', span: 92 }),
+    egg(820, 200),
   ], 'The Grand Gadget! Ramp, TNT and pendulum all at once.',
   'Engineers plan chain reactions step by step.'),
 ];
@@ -385,24 +378,24 @@ const MOON: SlingLevel[] = [
   'To hit something higher up, you need a taller arc.'),
 
   lvl(21, 'moon', 'Moon Rock Bunker', ['bomb', 'terence', 'blues'], [
-    outpost(600, 160),
-    tower(760, [{ post: 'stone', roof: 'stone', pig: 'h', span: 100 }, { post: 'stone', roof: 'ice', pig: 'h' }]),
-    hut(890, { post: 'stone', roof: 'wood', pig: 'n' }),
+    hut(600, { post: 'stone', roof: 'ice', pig: 'n', key: true }),
+    tower(755, [{ post: 'stone', roof: 'stone', pig: 'h', span: 100 }, { post: 'stone', roof: 'ice', pig: 'h' }]),
+    hut(885, { post: 'ice', roof: 'ice', pig: 'n' }),
   ], 'Moon rock is tough. Bring the heavy birds!',
   'Mass stays the same on the Moon even though weight is less.'),
 
-  lvl(22, 'moon', 'Low-G Air Jets', ['blues', 'terence', 'chuck'], [
-    outpost(900, 100),
-    wall(560, 140, 'steel', G, 24),
-    ledge(740, 260, 160),
-    hut(740, { base: 251, post: 'ice', pig: 'n', h: 70 }),
-    hut(760, { post: 'stone', roof: 'wood', pig: 'h' }),
+  lvl(22, 'moon', 'Low-G Air Jets', ['blues', 'chuck', 'terence'], [
+    wall(545, 140, 'steel', G, 24),
+    hut(645, { post: 'wood', roof: 'ice', pig: 'n', key: true }),
+    ledge(765, 260, 160),
+    hut(765, { base: 251, post: 'ice', pig: 'n', h: 70 }),
+    hut(775, { post: 'stone', roof: 'wood', pig: 'h' }),
     wind(400, 160, 110, 310, 420),
   ], 'The air jet lifts light birds up high. Heavy birds barely rise!',
   'The same push moves light things more than heavy things (F = m × a).'),
 
   lvl(23, 'moon', 'Floating Pendulums', ['chuck', 'blues', 'bomb'], [
-    outpost(540, 140),
+    hut(565, { post: 'ice', roof: 'ice', pig: 'n', span: 72 }),
     pendulum(640, 230, 22, 680, 90),
     pendulum(820, 230, 22, 860, 90),
     hut(700, { post: 'stone', roof: 'ice', pig: 'h' }),
@@ -419,11 +412,10 @@ const MOON: SlingLevel[] = [
   'Low gravity gives Hal more time in the air to curve.'),
 
   lvl(25, 'moon', 'Moon Seesaw Rocket', ['matilda', 'chuck', 'bomb'], [
-    outpost(680, 100),
     seesaw(520),
     mesa(800, 220, 140),
     hut(800, { base: G - 220, post: 'ice', pig: 'k', h: 70 }),
-    hut(920, { post: 'wood', pig: 'n' }),
+    hut(915, { post: 'wood', pig: 'h' }),
   ], 'In low gravity the seesaw boulder flies super high!',
   'Less gravity means launched things go higher.'),
 
@@ -449,70 +441,70 @@ const MOON: SlingLevel[] = [
 /* ============================== WORLD 4 · GIANT VOLCANO (1.48×) ============================== */
 const VOLCANO: SlingLevel[] = [
   lvl(28, 'volcano', 'Lava Rock Huts', ['red', 'chuck', 'bomb'], [
-    hut(560, { post: 'wood', roof: 'stone', pig: 'h' }),
-    hut(660, { post: 'wood', pig: 'n' }),
+    hut(545, { post: 'wood', roof: 'stone', pig: 'h' }),
+    hut(645, { post: 'wood', pig: 'n' }),
   ], 'Heavy gravity pulls birds down fast. Aim high with lots of power!',
   'Stronger gravity bends the path down sooner.'),
 
   lvl(29, 'volcano', 'Basalt Tower', ['terence', 'bomb', 'chuck'], [
-    outpost(470, 120),
-    tower(600, [{ post: 'stone', roof: 'stone', pig: 'h', span: 100 }, { post: 'wood', pig: 'n', top: 'n' }]),
+    hut(465, { post: 'wood', roof: 'stone', pig: 'h', key: true }),
+    tower(595, [{ post: 'stone', roof: 'stone', pig: 'h', span: 100 }, { post: 'wood', pig: 'n', top: 'n' }]),
   ], 'A basalt tower! Terence’s mass smashes stone.',
   'Momentum = mass × speed. Heavy birds hit harder.'),
 
   lvl(30, 'volcano', 'Updraft Over the Wall', ['matilda', 'blues', 'bomb'], [
-    wall(520, 170, 'steel', G, 26),
-    hut(620, { post: 'wood', pig: 'h' }),
-    hut(720, { post: 'stone', roof: 'wood', pig: 'n' }),
+    wall(510, 170, 'steel', G, 26),
+    hut(605, { post: 'wood', pig: 'h' }),
+    hut(705, { post: 'stone', roof: 'wood', pig: 'n' }),
     wind(360, 150, 120, 320, 900),
   ], 'Ride the hot air updraft over the steel wall!',
   'Hot air rises, and it can lift birds with it.'),
 
-  lvl(31, 'volcano', 'Volcano Ramp Rush', ['chuck', 'bomb', 'red'], [
-    rampBoulder(450, 330, 170, 0.3, 22),
-    hut(610, { post: 'stone', roof: 'wood', pig: 'h' }),
-    hut(720, { post: 'wood', pig: 'n' }),
+  lvl(31, 'volcano', 'Volcano Ramp Rush', ['chuck', 'red', 'bomb'], [
+    rampBoulder(410, 330, 155, 0.3, 22),
+    hut(525, { post: 'stone', roof: 'wood', pig: 'h' }),
+    hut(620, { post: 'wood', pig: 'n' }),
   ], 'Heavy gravity makes the boulder roll extra fast!',
   'More gravity = more stored energy = faster roll.'),
 
   lvl(32, 'volcano', 'Obsidian Pendulums', ['blues', 'bomb', 'terence'], [
-    pendulum(540, 240, 22, 570, 100),
-    pendulum(660, 240, 22, 690, 100),
-    hut(580, { post: 'stone', roof: 'ice', pig: 'h' }),
-    hut(700, { post: 'stone', roof: 'ice', pig: 'k', span: 96 }),
+    pendulum(505, 240, 22, 535, 100),
+    pendulum(615, 240, 22, 645, 100),
+    hut(545, { post: 'stone', roof: 'ice', pig: 'h' }),
+    hut(650, { post: 'stone', roof: 'ice', pig: 'k', span: 92 }),
   ], 'Two heavy wrecking balls! Slice the ropes.',
   'Things fall faster and harder in heavy gravity.'),
 
   lvl(33, 'volcano', 'Magma Cellar', ['red', 'blues', 'bomb'], [
-    tnt(600),
-    hut(600, { post: 'stone', roof: 'wood', span: 110, h: 86 }),
-    hut(600, { base: G - 104, post: 'ice', pig: 'h', top: 'n' }),
-    hut(720, { post: 'wood', pig: 'n' }),
+    tnt(545),
+    hut(545, { post: 'stone', roof: 'wood', span: 110, h: 86 }),
+    hut(545, { base: G - 104, post: 'ice', pig: 'h', top: 'n' }),
+    hut(650, { post: 'wood', pig: 'n' }),
   ], 'A TNT crate glows in the cellar. Blast it!',
   'Explosions push blocks outward in every direction.'),
 
   lvl(34, 'volcano', 'Lava Bounce', ['red', 'chuck', 'bomb'], [
-    block(620, 300, 220, 18, 'steel', { isStatic: true }),
-    hut(600, { post: 'ice', pig: 'n' }),
-    tnt(680),
-    hut(760, { post: 'wood', pig: 'h' }),
-    pad(380, 90, -0.2, 1.3),
+    block(615, 300, 220, 18, 'steel', { isStatic: true }),
+    hut(595, { post: 'ice', pig: 'n' }),
+    tnt(675),
+    hut(745, { post: 'wood', pig: 'h' }),
+    pad(380, 96, -0.2, 1.3),
   ], 'Bounce under the steel roof in heavy gravity!',
   'A bounce pad gives the bird new upward speed.'),
 
   lvl(35, 'volcano', 'Twin Cone Castles', ['terence', 'bomb', 'chuck', 'matilda'], [
-    tower(540, [{ post: 'stone', roof: 'wood', pig: 'h' }, { post: 'wood', pig: 'n' }]),
-    tower(700, [{ post: 'stone', roof: 'wood', pig: 'h' }, { post: 'wood', top: 'k' }]),
+    tower(510, [{ post: 'stone', roof: 'wood', pig: 'h' }, { post: 'wood', pig: 'n' }]),
+    tower(635, [{ post: 'stone', roof: 'wood', pig: 'h' }, { post: 'wood', top: 'k' }]),
   ], 'Two volcano castles! One bird each — make them count.',
   'Plan your shots: easiest target first, then the hardest.'),
 
   lvl(36, 'volcano', 'Volcano Citadel', ['chuck', 'matilda', 'bomb', 'terence'], [
-    rampBoulder(420, 320, 150, 0.3, 21),
-    tnt(560),
-    tower(640, [{ post: 'stone', roof: 'wood', pig: 'h', span: 100 }, { post: 'wood', roof: 'ice', pig: 'n' }]),
-    hut(760, { post: 'stone', roof: 'wood', pig: 'k', span: 96 }),
-    wind(300, 160, 90, 300, 700),
-    egg(760, 250),
+    rampBoulder(395, 325, 145, 0.3, 21),
+    tnt(500),
+    tower(565, [{ post: 'stone', roof: 'wood', pig: 'h', span: 96 }, { post: 'wood', roof: 'ice', pig: 'n' }]),
+    hut(655, { post: 'stone', roof: 'wood', pig: 'k', span: 90 }),
+    wind(290, 160, 90, 300, 700),
+    egg(655, 250),
   ], 'The Volcano Citadel! Ramp, TNT, updraft and a King.',
   'Heavy gravity champion! Use every trick.'),
 ];
@@ -535,14 +527,14 @@ const MARS: SlingLevel[] = [
   'Wind pushes light things more than heavy things.'),
 
   lvl(39, 'mars', 'Red Rock Canyon', ['terence', 'bomb', 'chuck'], [
-    outpost(560, 150),
+    hut(555, { post: 'stone', roof: 'wood', pig: 'h', key: true }),
     tower(700, [{ post: 'stone', roof: 'stone', pig: 'h', span: 100 }, { post: 'stone', roof: 'wood', pig: 'n' }]),
     tower(860, [{ post: 'wood', pig: 'h' }, { post: 'wood', pig: 'n' }]),
   ], 'Red rock forts. Heavy birds for stone, Chuck for wood!',
   'Match the bird to the material.'),
 
   lvl(40, 'mars', 'Olympus Mons Peak', ['matilda', 'blues', 'bomb'], [
-    outpost(520, 150),
+    hut(535, { post: 'ice', roof: 'ice', pig: 'h' }),
     mesa(820, 260, 160),
     hut(820, { base: G - 260, post: 'wood', pig: 'k', span: 96, h: 70 }),
     hut(660, { post: 'ice', pig: 'n' }),
@@ -558,27 +550,27 @@ const MARS: SlingLevel[] = [
   'In low gravity, things fall slowly but still fall!'),
 
   lvl(42, 'mars', 'Crater Trampoline', ['red', 'chuck', 'bomb'], [
-    block(720, 240, 320, 20, 'steel', { isStatic: true }),
-    wall(555, 190, 'steel', G, 22),
+    block(720, 240, 330, 20, 'steel', { isStatic: true }),
+    wall(565, 135, 'steel', 385, 22),
     hut(660, { post: 'ice', pig: 'n' }),
     tnt(760),
     hut(860, { post: 'wood', pig: 'h' }),
-    pad(460, 90, -0.12),
+    pad(460, 96, -0.12),
   ], 'Skip under the cave roof using the bounce pad!',
   'Low, flat shots pass under ceilings.'),
 
-  lvl(43, 'mars', 'Hal’s Mars Orbit', ['hal', 'hal', 'bomb'], [
+  lvl(43, 'mars', 'Hal’s Mars Orbit', ['hal', 'bomb', 'hal'], [
+    hut(565, { post: 'ice', pig: 'n', span: 70 }),
     wall(660, 210, 'steel', G, 24),
     ledge(725, 270, 130),
     pig(720, G, 'k'),
     tnt(765),
     block(795, G - 40, 18, 80, 'wood'),
-    hut(900, { post: 'ice', pig: 'n', span: 70 }),
   ], 'The front and roof are steel. Boomerang in from behind!',
   'Hal flies past, then curves back.'),
 
   lvl(44, 'mars', 'Mars Colony Domes', ['blues', 'blues', 'bomb', 'red'], [
-    outpost(480, 160),
+    hut(525, { post: 'ice', roof: 'ice', pig: 'h' }),
     hut(640, { post: 'ice', pig: 'n' }),
     hut(750, { post: 'ice', pig: 'h' }),
     tower(860, [{ post: 'ice', pig: 'n' }, { post: 'ice', pig: 'n' }]),
@@ -614,8 +606,8 @@ const REEF: SlingLevel[] = [
   'Bubbles rise because water pushes up on them (buoyancy).'),
 
   lvl(48, 'reef', 'Coral Castle', ['terence', 'bomb', 'chuck'], [
-    outpost(440, 150),
-    tower(600, [{ post: 'stone', roof: 'stone', pig: 'h', span: 100 }, { post: 'wood', pig: 'n' }]),
+    hut(465, { post: 'wood', roof: 'stone', pig: 'h', key: true }),
+    tower(590, [{ post: 'stone', roof: 'stone', pig: 'h', span: 100 }, { post: 'wood', pig: 'n' }]),
   ], 'Coral stone is tough. Bring heavy Terence!',
   'Heavy birds keep going through water better than light ones.'),
 
@@ -643,7 +635,7 @@ const REEF: SlingLevel[] = [
   ], 'Bounce off the giant clam to get under the rock shelf!',
   'A bounce gives back energy that drag took away.'),
 
-  lvl(52, 'reef', 'Hal the Dolphin', ['hal', 'hal', 'bomb'], [
+  lvl(52, 'reef', 'Hal the Dolphin', ['hal', 'bomb', 'hal'], [
     wall(500, 190, 'steel', G, 24),
     ledge(555, 300, 110),
     pig(550, G, 'k'),
@@ -653,9 +645,8 @@ const REEF: SlingLevel[] = [
   'Hal curves back to hit from behind.'),
 
   lvl(53, 'reef', 'Pearl Tower', ['blues', 'terence', 'chuck', 'bomb'], [
-    outpost(400, 170),
-    tower(620, [{ post: 'ice', pig: 'n' }, { post: 'wood', pig: 'h' }, { post: 'ice', top: 'n' }]),
-    hut(500, { post: 'wood', pig: 'n' }),
+    hut(485, { post: 'ice', roof: 'ice', pig: 'h', key: true }),
+    tower(610, [{ post: 'ice', pig: 'n' }, { post: 'wood', pig: 'h' }, { post: 'ice', top: 'n' }]),
   ], 'The Pearl Tower! Three floors of piggies.',
   'Knock out low supports so the top falls.'),
 
@@ -694,8 +685,8 @@ const JUPITER: SlingLevel[] = [
   'A strong wind can fight even strong gravity.'),
 
   lvl(58, 'jupiter', 'Heavy Metal Fort', ['terence', 'bomb', 'terence'], [
-    outpost(330, 120),
-    tower(450, [{ post: 'stone', roof: 'stone', pig: 'h', span: 90 }, { post: 'stone', roof: 'wood', pig: 'n', span: 80 }]),
+    hut(350, { post: 'stone', roof: 'wood', pig: 'h', span: 68, key: true }),
+    tower(455, [{ post: 'stone', roof: 'stone', pig: 'h', span: 90 }, { post: 'stone', roof: 'wood', pig: 'n', span: 80 }]),
   ], 'Stone fort on Jupiter. Heavy hitters only!',
   'Heavy birds carry lots of momentum.'),
 
@@ -750,17 +741,17 @@ const COMET: SlingLevel[] = [
   'Weak gravity makes everything fall slowly.'),
 
   lvl(66, 'comet', 'Frozen Bunker', ['bomb', 'terence', 'blues'], [
-    outpost(600, 160),
+    hut(610, { post: 'ice', roof: 'stone', pig: 'h', key: true }),
     tower(760, [{ post: 'stone', roof: 'stone', pig: 'h', span: 100 }, { post: 'stone', roof: 'ice', pig: 'h' }]),
     hut(900, { post: 'ice', pig: 'n', span: 70 }),
   ], 'Frozen stone bunker. Blast it with Bomb!',
   'Explosions push just as hard even in low gravity.'),
 
   lvl(67, 'comet', 'Comet Tail Jets', ['blues', 'terence', 'chuck'], [
-    wall(560, 150, 'steel', G, 24),
-    mesa(780, 240, 140),
-    hut(780, { base: G - 240, post: 'ice', pig: 'h', h: 64 }),
-    hut(900, { post: 'wood', pig: 'n', span: 70 }),
+    wall(555, 150, 'steel', G, 24),
+    ledge(765, 241, 145),
+    hut(765, { base: 232, post: 'ice', pig: 'h', h: 64 }),
+    hut(770, { post: 'wood', pig: 'n', span: 84 }),
     wind(390, 150, 100, 320, 240),
   ], 'Gas jets shoot out of the comet. Light birds float right up!',
   'Comets shoot out gas jets when they warm up near the Sun.'),
@@ -773,13 +764,13 @@ const COMET: SlingLevel[] = [
   ], 'Slow-motion wrecking balls! Cut both ropes.',
   'Tiny gravity = super slow falling.'),
 
-  lvl(69, 'comet', 'Orbit Boomerang', ['hal', 'hal', 'bomb'], [
+  lvl(69, 'comet', 'Orbit Boomerang', ['hal', 'bomb', 'hal'], [
+    hut(475, { post: 'ice', pig: 'n', span: 68 }),
     wall(560, 215, 'steel', G, 24),
     ledge(615, 265, 110),
     pig(610, G, 'k'),
     tnt(655),
     block(685, G - 40, 18, 80, 'wood'),
-    hut(870, { post: 'ice', pig: 'n', span: 70 }),
   ], 'Float Hal way past the fort and curve him back in!',
   'Hal’s boomerang works great when he can float.'),
 

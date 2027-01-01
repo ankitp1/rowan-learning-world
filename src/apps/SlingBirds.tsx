@@ -11,6 +11,7 @@ import { Confetti, HelperAvatar } from '../ui/Art';
 import {
   activateBirdAbility,
   BIRD_ROSTER,
+  computeLiveXrayHint,
   computeNextRemoteAim,
   CONTINUOUS_PLAY_LIMIT_SEC,
   createInitialSimState,
@@ -30,6 +31,7 @@ import {
   type BoulderSpec,
   type GhostShotRecord,
   type GravityWorldId,
+  type LiveXrayHint,
   type PigSpec,
   type RemoteAimDir,
   type SlingLevel,
@@ -882,7 +884,12 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     if (sim.ghostShots.length > prevGhostCountRef.current) {
       prevGhostCountRef.current = sim.ghostShots.length;
       const latest = sim.ghostShots[sim.ghostShots.length - 1];
-      setCoachBanner(latest.badgeText);
+      if (xrayOn && sim.phase === 'aiming' && sim.queue.length > 0) {
+        const nextHint = computeLiveXrayHint(sim);
+        setCoachBanner(`${latest.badgeText} · ${nextHint.coachText}`);
+      } else {
+        setCoachBanner(latest.badgeText);
+      }
 
       // In sandbox mode, replenish bird queue automatically so Rowan can test endlessly!
       if (sandboxMode && sim.phase !== 'won') {
@@ -951,6 +958,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     }
   }, [
     sim,
+    xrayOn,
     sandboxMode,
     sandboxBird,
     profile.id,
@@ -960,6 +968,12 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     levelIdx,
     onComplete,
   ]);
+
+  // Live board-aware X-Ray physics guidance (recomputed only while aiming when X-Ray is active)
+  const liveXray: LiveXrayHint | null = useMemo(
+    () => (xrayOn && sim.phase === 'aiming' ? computeLiveXrayHint(sim) : null),
+    [xrayOn, sim]
+  );
 
   const aimStateRef = useRef({ angleDeg, powerPct, xrayOn });
   aimStateRef.current = { angleDeg, powerPct, xrayOn };
@@ -982,18 +996,15 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
 
   const handleToggleXray = () => {
     sfx.star();
-    setXrayOn((prev) => {
-      const next = !prev;
-      if (next) {
-        const [aMin, aMax] = activeLevel.recommendedAngle;
-        const msg = `🔍 X-Ray Vision: ${activeLevel.xrayWhy} (Target Angle: ${aMin}°–${aMax}°)`;
-        setCoachBanner(msg);
-        void speak(activeLevel.xrayWhy);
-      } else {
-        setCoachBanner(activeLevel.tip);
-      }
-      return next;
-    });
+    const next = !xrayOn;
+    setXrayOn(next);
+    if (next) {
+      const hint = computeLiveXrayHint(simRef.current);
+      setCoachBanner(hint.coachText);
+      void speak(hint.speechText);
+    } else {
+      setCoachBanner(activeLevel.tip);
+    }
     if (isTv) enterTvAimMode();
   };
 
@@ -1041,8 +1052,8 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
           dir,
           holdCount,
           xrayOn: aimStateRef.current.xrayOn,
-          recommendedAngle: activeLevel.recommendedAngle,
-          recommendedPower: activeLevel.recommendedPower,
+          recommendedAngle: liveXray?.angleRange ?? activeLevel.recommendedAngle,
+          recommendedPower: liveXray?.powerRange ?? activeLevel.recommendedPower,
         });
 
         const changed =
@@ -1083,6 +1094,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     activeLevel.recommendedPower,
     handleFireOrAbility,
     isTv,
+    liveXray,
     navLocked,
   ]);
 
@@ -1426,13 +1438,13 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     ctx.arc(SLING_X, SLING_Y, protractorR, (-82 * Math.PI) / 180, (-55 * Math.PI) / 180);
     ctx.stroke();
 
-    // X-Ray Recommended Angle Wedge Highlight!
+    // X-Ray Recommended Angle Wedge Highlight (uses live board-aware target angle!)
     if (xrayOn) {
-      const [minA, maxA] = activeLevel.recommendedAngle;
-      ctx.fillStyle = 'rgba(253, 224, 71, 0.26)';
+      const [minA, maxA] = liveXray?.angleRange ?? activeLevel.recommendedAngle;
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.3)';
       ctx.beginPath();
       ctx.moveTo(SLING_X, SLING_Y);
-      ctx.arc(SLING_X, SLING_Y, protractorR + 14, (-maxA * Math.PI) / 180, (-minA * Math.PI) / 180);
+      ctx.arc(SLING_X, SLING_Y, protractorR + 16, (-maxA * Math.PI) / 180, (-minA * Math.PI) / 180);
       ctx.closePath();
       ctx.fill();
     }
@@ -1474,6 +1486,56 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
       ctx.fillText(cueLabel, SLING_X + 9, SLING_Y - 131);
     }
     ctx.restore();
+
+    // Live X-Ray Physics Guide Curve (shows bounce skips, wind lifts, Egg Bomb drops & boomerangs!)
+    if (xrayOn && liveXray && sim.phase === 'aiming' && liveXray.guideTrail.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.38)';
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(liveXray.guideTrail[0].x, liveXray.guideTrail[0].y);
+      for (let i = 1; i < liveXray.guideTrail.length; i++) {
+        ctx.lineTo(liveXray.guideTrail[i].x, liveXray.guideTrail[i].y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 3.6;
+      ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      ctx.moveTo(liveXray.guideTrail[0].x, liveXray.guideTrail[0].y);
+      for (let i = 1; i < liveXray.guideTrail.length; i++) {
+        ctx.lineTo(liveXray.guideTrail[i].x, liveXray.guideTrail[i].y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Aim target pill near early arc so Rowan can match angle & power right away
+      const badgePt =
+        liveXray.guideTrail[Math.min(5, Math.floor(liveXray.guideTrail.length * 0.3))];
+      if (badgePt) {
+        const bx = Math.max(230, Math.min(720, badgePt.x));
+        const by = Math.max(66, Math.min(GROUND_Y - 40, badgePt.y - 22));
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        drawRoundRect(ctx, bx - 74, by - 14, 148, 24, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#67e8f9';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          `🔍 AIM ${liveXray.bestAngleDeg}° · ${liveXray.bestPowerPct}%`,
+          bx,
+          by + 2
+        );
+      }
+      ctx.restore();
+    }
 
     // Live Dotted Trajectory Arc while Aiming!
     if (sim.phase === 'aiming' && sim.queue.length > 0) {
@@ -1738,6 +1800,68 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
       );
     }
 
+    // 10b. Live X-Ray Target Reticle & Mid-Air Superpower Star Marker!
+    if (xrayOn && liveXray && sim.phase === 'aiming') {
+      if (liveXray.targetPoint) {
+        const tp = liveXray.targetPoint;
+        ctx.save();
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(tp.x, tp.y, 28, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        drawRoundRect(ctx, tp.x - 42, tp.y - 48, 84, 20, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#67e8f9';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎯 TARGET', tp.x, tp.y - 34);
+        ctx.restore();
+      }
+
+      if (liveXray.abilityTapPoint) {
+        const ap = liveXray.abilityTapPoint;
+        const tapVerb = isTv ? 'OK' : 'TAP';
+        const pillText = `⭐ ${tapVerb}: ${ap.label}!`;
+        const px = Math.max(110, Math.min(WORLD_WIDTH - 110, ap.x));
+        const py = Math.max(54, Math.min(GROUND_Y - 50, ap.y));
+
+        ctx.save();
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(ap.x, ap.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('★', ap.x, ap.y + 4.5);
+
+        ctx.fillStyle = 'rgba(234, 88, 12, 0.95)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        drawRoundRect(ctx, px - 78, py - 38, 156, 23, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11.5px sans-serif';
+        ctx.fillText(pillText, px, py - 22);
+        ctx.restore();
+      }
+    }
+
     // 11. Active Flying Projectiles + In-Flight Breadcrumb Dots!
     for (const p of sim.projectiles) {
       if (p.trail.length > 1) {
@@ -1858,6 +1982,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     angleDeg,
     powerPct,
     xrayOn,
+    liveXray,
     worldMeta,
     activeLevel,
     sandboxMode,

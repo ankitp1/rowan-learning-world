@@ -2156,3 +2156,344 @@ export function computeNextRemoteAim(opts: {
   return { angleDeg: nextAngle, powerPct: nextPower, hitSweetSpot };
 }
 
+/* ==================== LIVE BOARD-AWARE X-RAY PHYSICS COACH ==================== */
+
+export interface LiveXrayHint {
+  angleRange: [number, number];
+  powerRange: [number, number];
+  bestAngleDeg: number;
+  bestPowerPct: number;
+  guideTrail: { x: number; y: number }[];
+  abilityTapPoint: { x: number; y: number; label: string } | null;
+  targetPoint: { x: number; y: number } | null;
+  coachText: string;
+  speechText: string;
+}
+
+function cloneSimForXrayProbe(sim: SlingSimState, bird: BirdType): SlingSimState {
+  return {
+    ...sim,
+    queue: [bird],
+    projectiles: [],
+    blocks: sim.blocks.map((b) => ({
+      ...b,
+      ropeAnchor: b.ropeAnchor ? { ...b.ropeAnchor } : null,
+    })),
+    pigs: sim.pigs.map((p) => ({ ...p })),
+    goldenEgg: sim.goldenEgg ? { ...sim.goldenEgg } : null,
+    bursts: [],
+    ghostShots: [],
+    telemetry: null,
+    shakeTimer: 0,
+    phase: 'aiming',
+    settleTimer: 0,
+  };
+}
+
+function abilityShortLabel(bird: BirdType): string {
+  switch (bird) {
+    case 'matilda':
+      return 'EGG DROP';
+    case 'hal':
+      return 'BOOMERANG';
+    case 'chuck':
+      return 'TURBO DASH';
+    case 'blues':
+      return 'SPLIT x3';
+    case 'bomb':
+      return 'BLAST';
+    case 'red':
+      return 'SONIC PUSH';
+    case 'terence':
+      return 'SMASH';
+  }
+}
+
+function cleanSpeechSymbols(text: string): string {
+  return text
+    .replace(/°/g, ' degrees')
+    .replace(/×/g, ' times ')
+    .replace(/%/g, ' percent')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Dynamically simulates candidate shots from the CURRENT live board state (remaining pigs,
+ * surviving blocks, planet gravity, wind updrafts, bounce pads, and currently loaded bird)
+ * so X-Ray Hint always shows a real winning path — especially when 1 stubborn pig remains!
+ */
+export function computeLiveXrayHint(sim: SlingSimState): LiveXrayHint {
+  const livingPigs = sim.pigs.filter((p) => !p.popped);
+  const bird: BirdType = sim.queue[0] ?? sim.level.birds[0] ?? 'red';
+  const birdMeta = BIRD_ROSTER[bird];
+
+  if (livingPigs.length === 0 || sim.queue.length === 0) {
+    const [a0, a1] = sim.level.recommendedAngle;
+    const [p0, p1] = sim.level.recommendedPower;
+    const midA = Math.round((a0 + a1) / 2);
+    const midP = Math.round((p0 + p1) / 2);
+    return {
+      angleRange: [a0, a1],
+      powerRange: [p0, p1],
+      bestAngleDeg: midA,
+      bestPowerPct: midP,
+      guideTrail: predictTrajectoryArc(midA, midP, sim.gravityScale, 20, sim.drag),
+      abilityTapPoint: null,
+      targetPoint: null,
+      coachText: `🔍 X-Ray Vision: ${sim.level.xrayWhy}`,
+      speechText: cleanSpeechSymbols(sim.level.xrayWhy),
+    };
+  }
+
+  const blocksBefore = sim.blocks.filter((b) => !b.isStatic && !b.isPivot).length;
+  const dtProbe = 1 / 30;
+  const maxProbeSteps = sim.gravityScale < 0.35 ? 112 : 88;
+
+  const evalCandidate = (angleDeg: number, powerPct: number, tapAt: number | null) => {
+    let s = launchBird(cloneSimForXrayProbe(sim, bird), angleDeg, powerPct);
+    let t = 0;
+    let tapped = tapAt === null;
+    let minPigDist = 9999;
+
+    for (let step = 0; step < maxProbeSteps && (s.phase === 'flying' || s.phase === 'settling'); step++) {
+      if (!tapped && tapAt !== null && t >= tapAt) {
+        tapped = true;
+        const act = activateBirdAbility(s);
+        if (!act.triggered) {
+          // Ability could not trigger (e.g. already collided earlier) -> redundant with tapAt=null
+          return null;
+        }
+        s = act.state;
+      }
+      s = stepSlingPhysics(s, dtProbe);
+      t += dtProbe;
+
+      for (const pr of s.projectiles) {
+        if (pr.done) continue;
+        for (const lp of livingPigs) {
+          const d = Math.hypot(pr.x - lp.x, pr.y - lp.y);
+          if (d < minPigDist) minPigDist = d;
+        }
+      }
+    }
+
+    let poppedCount = 0;
+    let hpDamage = 0;
+    for (const lp of livingPigs) {
+      const sp = s.pigs.find((q) => q.id === lp.id);
+      if (!sp || sp.popped) {
+        poppedCount++;
+        hpDamage += lp.hp;
+      } else {
+        hpDamage += Math.max(0, lp.hp - Math.max(0, sp.hp));
+      }
+    }
+
+    const blocksAfter = s.blocks.filter((b) => !b.isStatic && !b.isPivot).length;
+    const blocksBroken = Math.max(0, blocksBefore - blocksAfter);
+    const tntHit = s.telemetry?.tntTriggered ?? 0;
+    const keystoneHit = s.telemetry?.hitKeystone ? 1 : 0;
+
+    // Slight preference for direct no-tap shots when both pop the same number of pigs
+    const score =
+      poppedCount * 20000 +
+      hpDamage * 95 +
+      tntHit * 4500 +
+      keystoneHit * 1100 +
+      blocksBroken * 260 -
+      Math.min(700, minPigDist) -
+      (tapAt !== null ? 350 : 0);
+
+    return { angleDeg, powerPct, tapAt, poppedCount, score };
+  };
+
+  const recMidA = Math.max(
+    8,
+    Math.min(78, Math.round((sim.level.recommendedAngle[0] + sim.level.recommendedAngle[1]) / 2))
+  );
+  const recMidP = Math.max(
+    24,
+    Math.min(100, Math.round((sim.level.recommendedPower[0] + sim.level.recommendedPower[1]) / 2))
+  );
+
+  const baseAngles = [36, 45, 26, 55, 18, 65, 10, 74];
+  const candidateAngles =
+    sim.ghostShots.length === 0 && !baseAngles.includes(recMidA)
+      ? [recMidA, ...baseAngles]
+      : baseAngles;
+
+  const basePowers =
+    sim.gravityScale < 0.3
+      ? [30, 44, 58, 74, 92]
+      : sim.gravityScale < 0.5
+      ? [48, 64, 78, 92, 34]
+      : [94, 82, 68, 54, 100];
+  const candidatePowers =
+    sim.ghostShots.length === 0 && !basePowers.includes(recMidP)
+      ? [recMidP, ...basePowers]
+      : basePowers;
+
+  let best: {
+    angleDeg: number;
+    powerPct: number;
+    tapAt: number | null;
+    poppedCount: number;
+    score: number;
+  } | null = null;
+
+  // Pass 1: Direct parabolic / bounce-pad / wind-lift / ramp shots (no mid-air tap needed)
+  outerDirect: for (const a of candidateAngles) {
+    for (const p of candidatePowers) {
+      const res = evalCandidate(a, p, null);
+      if (res && (!best || res.score > best.score)) {
+        best = res;
+        if (best.poppedCount >= livingPigs.length) break outerDirect;
+      }
+    }
+  }
+
+  // Pass 2: Mid-air bird superpowers when direct shots don't clear the remaining pigs
+  if (bird !== 'terence' && (!best || best.poppedCount < livingPigs.length)) {
+    const tapTimes =
+      bird === 'hal'
+        ? [0.85, 1.25, 1.65, 2.2, 2.8]
+        : bird === 'matilda' || bird === 'bomb' || bird === 'red'
+        ? [0.65, 0.95, 1.3, 1.7]
+        : [0.4, 0.7, 1.05];
+    const abilityAngles = [36, 46, 58, 26, 68, 16];
+    const abilityPowers =
+      sim.gravityScale < 0.35
+        ? [34, 54, 76]
+        : sim.gravityScale < 0.55
+        ? [56, 74, 90]
+        : [72, 86, 98];
+
+    outerTap: for (const a of abilityAngles) {
+      for (const p of abilityPowers) {
+        for (const tapAt of tapTimes) {
+          const res = evalCandidate(a, p, tapAt);
+          if (res && (!best || res.score > best.score)) {
+            best = res;
+            if (best.poppedCount >= livingPigs.length) break outerTap;
+          }
+        }
+      }
+    }
+  }
+
+  const chosenAngle = best ? best.angleDeg : recMidA;
+  const chosenPower = best ? best.powerPct : recMidP;
+  const chosenTap = best ? best.tapAt : null;
+
+  // Trace the winning shot at 60Hz to capture the exact guide curve, ability star, and target pig!
+  let traceSim = launchBird(cloneSimForXrayProbe(sim, bird), chosenAngle, chosenPower);
+  const dtTrace = 1 / 60;
+  let tTrace = 0;
+  let tappedTrace = chosenTap === null;
+  let trackedProjId = traceSim.projectiles[0]?.id ?? -1;
+  const guideTrail: { x: number; y: number }[] = [{ x: SLING_X, y: SLING_Y }];
+  let abilityTapPoint: { x: number; y: number; label: string } | null = null;
+  let trailLocked = false;
+
+  for (let f = 0; f < 240 && (traceSim.phase === 'flying' || traceSim.phase === 'settling'); f++) {
+    if (!tappedTrace && chosenTap !== null && tTrace >= chosenTap) {
+      tappedTrace = true;
+      const preProj = traceSim.projectiles.find((p) => p.id === trackedProjId) ?? traceSim.projectiles[0];
+      const act = activateBirdAbility(traceSim);
+      if (act.triggered) {
+        if (preProj) {
+          abilityTapPoint = {
+            x: preProj.x,
+            y: preProj.y,
+            label: abilityShortLabel(bird),
+          };
+          guideTrail.push({ x: preProj.x, y: preProj.y });
+        }
+        traceSim = act.state;
+        const egg = traceSim.projectiles.find((p) => p.isEggBomb);
+        if (egg) trackedProjId = egg.id;
+      }
+    }
+
+    traceSim = stepSlingPhysics(traceSim, dtTrace);
+    tTrace += dtTrace;
+
+    if (!trailLocked) {
+      const tracked = traceSim.projectiles.find((p) => p.id === trackedProjId);
+      if (!tracked) {
+        trailLocked = true;
+      } else {
+        if (f % 3 === 0 || tracked.hasCollided || tracked.done) {
+          guideTrail.push({ x: tracked.x, y: tracked.y });
+        }
+        if (tracked.hasCollided || tracked.done || tracked.y >= GROUND_Y - 2) {
+          trailLocked = true;
+        }
+      }
+    }
+  }
+
+  // Pick the primary target pig from the live remaining pigs
+  let targetPig = livingPigs[0];
+  let bestPigScore = -Infinity;
+  const endPt = guideTrail[guideTrail.length - 1] ?? { x: livingPigs[0].x, y: livingPigs[0].y };
+  for (const lp of livingPigs) {
+    const afterPig = traceSim.pigs.find((q) => q.id === lp.id);
+    const popped = !afterPig || afterPig.popped ? 1 : 0;
+    const dmg = afterPig ? Math.max(0, lp.hp - Math.max(0, afterPig.hp)) : lp.hp;
+    const dist = Math.hypot(lp.x - endPt.x, lp.y - endPt.y);
+    const s = popped * 10000 + dmg * 50 - dist;
+    if (s > bestPigScore) {
+      bestPigScore = s;
+      targetPig = lp;
+    }
+  }
+
+  const angleRange: [number, number] = [
+    Math.max(4, chosenAngle - 5),
+    Math.min(82, chosenAngle + 5),
+  ];
+  const powerRange: [number, number] = [
+    Math.max(20, chosenPower - 7),
+    Math.min(100, chosenPower + 7),
+  ];
+
+  const isCleanupShot = livingPigs.length === 1 || sim.ghostShots.length > 0;
+  let coachText = '';
+  let speechText = '';
+
+  if (abilityTapPoint) {
+    if (bird === 'matilda') {
+      coachText = `🔍 X-Ray Coach: Lob Matilda at ${chosenAngle}° · ${chosenPower}%, then press at ⭐ EGG DROP right above the target!`;
+      speechText = `X-Ray Coach! Lob Matilda high at ${chosenAngle} degrees with ${chosenPower} percent power, then press at the yellow star above the target to drop an Egg Bomb!`;
+    } else if (bird === 'hal') {
+      coachText = `🔍 X-Ray Coach: Launch Hal at ${chosenAngle}° · ${chosenPower}% past the roof, then press at ⭐ BOOMERANG to curve back in!`;
+      speechText = `X-Ray Coach! Launch Hal over the roof at ${chosenAngle} degrees with ${chosenPower} percent power, then press at the yellow star to boomerang back in!`;
+    } else {
+      coachText = `🔍 X-Ray Coach: Aim ${birdMeta.name} at ${chosenAngle}° · ${chosenPower}% and press at ⭐ ${abilityTapPoint.label} in mid-air!`;
+      speechText = `X-Ray Coach! Aim ${birdMeta.name} at ${chosenAngle} degrees with ${chosenPower} percent power, then press at the yellow star in mid-air for ${cleanSpeechSymbols(birdMeta.powerName.replace('!', ''))}!`;
+    }
+  } else if (isCleanupShot) {
+    const pigLabel = livingPigs.length === 1 ? 'the last piggy' : 'the remaining piggies';
+    coachText = `🔍 X-Ray Coach: Follow the glowing curve! Aim ${birdMeta.name} at ${chosenAngle}° · ${chosenPower}% to hit ${pigLabel}!`;
+    speechText = `X-Ray Coach! Follow the glowing guide line. Aim ${birdMeta.name} at ${chosenAngle} degrees with ${chosenPower} percent power to reach ${pigLabel}!`;
+  } else {
+    coachText = `🔍 X-Ray Coach: Aim ${birdMeta.name} at ${chosenAngle}° · ${chosenPower}%! ${sim.level.xrayWhy}`;
+    speechText = `X-Ray Coach! Aim ${birdMeta.name} around ${chosenAngle} degrees with ${chosenPower} percent power. ${cleanSpeechSymbols(sim.level.xrayWhy)}`;
+  }
+
+  return {
+    angleRange,
+    powerRange,
+    bestAngleDeg: chosenAngle,
+    bestPowerPct: chosenPower,
+    guideTrail,
+    abilityTapPoint,
+    targetPoint: targetPig ? { x: targetPig.x, y: targetPig.y } : null,
+    coachText,
+    speechText,
+  };
+}
+
+

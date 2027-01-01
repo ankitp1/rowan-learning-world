@@ -161,7 +161,10 @@ export function solveLevel(level: SlingLevel): LevelReport {
   };
 }
 
-const isMain = typeof process !== 'undefined' && Boolean(process.argv[1]?.includes('vite-node'));
+const isMain =
+  typeof process !== 'undefined' &&
+  Boolean(process.argv[1]?.includes('vite-node')) &&
+  process.env.SLING_LIB !== '1';
 if (isMain) {
   const args = process.argv.slice(2);
   const jsonIdx = args.indexOf('--json');

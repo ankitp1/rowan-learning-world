@@ -9,6 +9,7 @@ import {
   activateBirdAbility,
   BIRD_ROSTER,
   computeLaunchVelocity,
+  computeLiveXrayHint,
   computeNextRemoteAim,
   CONTINUOUS_PLAY_LIMIT_SEC,
   createInitialSimState,
@@ -591,4 +592,55 @@ describe('Sling Birds: Angles & Physics Lab Engine & UI', () => {
       document.documentElement.classList.remove('tv-mode', 'device-tv');
     }
   });
+
+  it('keeps early pigs within ballistic reach and dynamically adapts Live X-Ray Hint to surviving or shielded pigs', () => {
+    // 1. Early Sunny Meadow missions (1.0x gravity) never place pigs out of ballistic range or on dark steel outposts before Lv 7
+    const meadowLevels = SLING_BIRDS_LEVELS.filter((l) => l.world === 'meadow');
+    for (const lvl of meadowLevels) {
+      for (const p of lvl.pigs) {
+        expect(p.x, `${lvl.title} pig x=${p.x} must be within 1.0x ballistic range`).toBeLessThanOrEqual(835);
+      }
+      if (lvl.id < 7) {
+        expect(
+          lvl.blocks.some((b) => b.material === 'steel'),
+          `${lvl.title} should not have unannounced dark steel blocks before Lv 7`
+        ).toBe(false);
+      }
+    }
+
+    // 2. After clearing the main 3-floor tower on Lv 3 (Timber Skyscraper), Live X-Ray retargets the single remaining pig!
+    const lv3 = SLING_BIRDS_LEVELS.find((l) => l.id === 3)!;
+    const baseLv3 = createInitialSimState(lv3);
+    const cleanupSim = {
+      ...baseLv3,
+      queue: ['red' as BirdType],
+      pigs: baseLv3.pigs.map((p, idx) => (idx === 0 ? { ...p } : { ...p, popped: true })),
+    };
+    const cleanupHint = computeLiveXrayHint(cleanupSim);
+    expect(cleanupHint.targetPoint?.x).toBeCloseTo(baseLv3.pigs[0].x, 0);
+    expect(cleanupHint.guideTrail.length).toBeGreaterThan(4);
+    expect(cleanupHint.speechText).toMatch(/last piggy/i);
+
+    // Firing Red at the exact angle & power recommended by Live X-Ray pops the remaining pig!
+    let verifySim = launchBird(cleanupSim, cleanupHint.bestAngleDeg, cleanupHint.bestPowerPct);
+    for (let f = 0; f < 260 && (verifySim.phase === 'flying' || verifySim.phase === 'settling'); f++) {
+      verifySim = stepSlingPhysics(verifySim, 1 / 60);
+    }
+    expect(verifySim.pigs[0].popped).toBe(true);
+
+    // 3. When a pig is sheltered behind an unbreakable steel wall + roof (Lv 15 Hal's Back Door),
+    //    Live X-Ray automatically spots that Hal's mid-air Boomerang superpower is needed and places the ⭐ star!
+    const lv15 = SLING_BIRDS_LEVELS.find((l) => l.id === 15)!;
+    const baseLv15 = createInitialSimState(lv15);
+    const kingOnlySim = {
+      ...baseLv15,
+      queue: ['hal' as BirdType],
+      pigs: baseLv15.pigs.map((p) => (p.king ? { ...p } : { ...p, popped: true })),
+    };
+    const halHint = computeLiveXrayHint(kingOnlySim);
+    expect(halHint.abilityTapPoint).not.toBeNull();
+    expect(halHint.abilityTapPoint?.label).toBe('BOOMERANG');
+    expect(halHint.speechText).toMatch(/boomerang/i);
+  });
 });
+
