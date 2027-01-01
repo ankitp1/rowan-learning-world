@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { act, render, screen, fireEvent, cleanup } from '@testing-library/react';
 import SlingBirds, {
   loadContinuousPlaySeconds,
   saveContinuousPlaySeconds,
@@ -9,6 +9,7 @@ import {
   activateBirdAbility,
   BIRD_ROSTER,
   computeLaunchVelocity,
+  computeNextRemoteAim,
   CONTINUOUS_PLAY_LIMIT_SEC,
   createInitialSimState,
   evaluateShotOutcome,
@@ -31,6 +32,7 @@ import {
   WORLD_EXPLAINERS,
   type MechanicExplainerId,
 } from '../apps/slingBirdsExplainers';
+import { handleBack } from '../core/nav';
 import { speak } from '../core/speech';
 import { setGameLevel } from '../core/db';
 import { APPS } from '../core/registry';
@@ -519,5 +521,74 @@ describe('Sling Birds: Angles & Physics Lab Engine & UI', () => {
     speakMock.mockClear();
     fireEvent.click(screen.getByRole('button', { name: /Explain Level/i }));
     expect(speakMock).toHaveBeenCalledWith(expect.stringMatching(/Ice Palace Row/i));
+  });
+
+  it('supports natural pull-back Chromecast remote aiming, sweet-spot snap, and Back-toggle TV Quick-Bar', () => {
+    // 1. Pure natural pull-back kinematics: Left pulls band back (MORE power), Right eases off (LESS power)
+    const pullHarder = computeNextRemoteAim({ angleDeg: 40, powerPct: 80, dir: 'left', holdCount: 0 });
+    expect(pullHarder.powerPct).toBe(85);
+    const easeOff = computeNextRemoteAim({ angleDeg: 40, powerPct: 80, dir: 'right', holdCount: 0 });
+    expect(easeOff.powerPct).toBe(75);
+
+    // Hold acceleration moves faster & crossing 45° snaps cleanly onto the 45° sweet spot!
+    const fastPull = computeNextRemoteAim({ angleDeg: 40, powerPct: 70, dir: 'left', holdCount: 5 });
+    expect(fastPull.powerPct).toBe(80);
+    const snap45 = computeNextRemoteAim({ angleDeg: 43, powerPct: 85, dir: 'up', holdCount: 0 });
+    expect(snap45.angleDeg).toBe(45);
+    expect(snap45.hitSweetSpot).toBe(true);
+
+    // 2. TV UI: Back once steps out of slingshot into TV Tools Quick-Bar; X-Ray returns to Slingshot Aiming!
+    document.documentElement.classList.add('tv-mode', 'device-tv');
+    try {
+      saveContinuousPlaySeconds(mockProfile.id, 20, Date.now());
+      const onExitMock = vi.fn();
+      render(<SlingBirds profile={mockProfile} theme={mockTheme} onExit={onExitMock} />);
+
+      // Dismiss opening World 1 briefing -> lands directly in Slingshot Aiming (data-nav-lock="1")
+      fireEvent.click(screen.getByRole('button', { name: /Let’s Play/i }));
+      expect(document.body.getAttribute('data-nav-lock')).toBe('1');
+
+      // Pressing ArrowLeft pulls the slingshot band harder (85% -> 90%)
+      fireEvent.keyDown(window, { key: 'ArrowLeft' });
+      expect(screen.getAllByText(/⚡ 90%/).length).toBeGreaterThan(0);
+
+      // Pressing ArrowUp twice from 42° -> 45° ⭐ sweet spot!
+      fireEvent.keyDown(window, { key: 'ArrowUp' });
+      expect(screen.getAllByText(/45° ⭐/).length).toBeGreaterThan(0);
+
+      // Pressing Back ONCE steps out to the TV Tools Menu instead of exiting the game!
+      let fakeNow = Date.now() + 1000;
+      const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => fakeNow);
+      let handled1 = false;
+      act(() => {
+        handled1 = handleBack();
+      });
+      expect(handled1).toBe(true);
+      expect(onExitMock).not.toHaveBeenCalled();
+      expect(document.body.getAttribute('data-nav-lock')).toBeNull();
+      expect(screen.getByText(/Tools Menu:/i)).toBeTruthy();
+
+      // Selecting X-Ray Hint from the TV Tools Menu activates X-Ray AND returns D-Pad to Slingshot Aiming!
+      fireEvent.click(screen.getByRole('button', { name: /X-Ray Hint/i }));
+      expect(document.body.getAttribute('data-nav-lock')).toBe('1');
+
+      // Stepping out with Back once -> Tools Menu, then Back a SECOND time falls through to root exit
+      fakeNow += 500;
+      let handled2 = false;
+      act(() => {
+        handled2 = handleBack();
+      });
+      expect(handled2).toBe(true);
+      expect(document.body.getAttribute('data-nav-lock')).toBeNull();
+      fakeNow += 500;
+      let handled3 = true;
+      act(() => {
+        handled3 = handleBack();
+      });
+      expect(handled3).toBe(false);
+      nowSpy.mockRestore();
+    } finally {
+      document.documentElement.classList.remove('tv-mode', 'device-tv');
+    }
   });
 });

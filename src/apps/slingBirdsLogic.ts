@@ -2084,3 +2084,75 @@ export function isLevelUnlocked(
 ): boolean {
   return idx <= highestUnlockedLevelIdx(stars, levels);
 }
+
+export type RemoteAimDir = 'up' | 'down' | 'left' | 'right';
+
+export interface RemoteAimStepResult {
+  angleDeg: number;
+  powerPct: number;
+  hitSweetSpot: boolean;
+}
+
+/**
+ * Natural slingshot D-pad aiming for Chromecast / TV remotes:
+ * - Left pulls the rubber band backward (MORE power); Right eases off (LESS power).
+ * - Up tilts aim higher; Down tilts aim lower.
+ * - Single taps move in fine increments (3° / 5%); holding accelerates smoothly
+ *   and snaps onto the 45° sweet spot (or X-Ray target midpoint) when crossed.
+ */
+export function computeNextRemoteAim(opts: {
+  angleDeg: number;
+  powerPct: number;
+  dir: RemoteAimDir;
+  holdCount?: number;
+  xrayOn?: boolean;
+  recommendedAngle?: [number, number];
+  recommendedPower?: [number, number];
+}): RemoteAimStepResult {
+  const hold = Math.max(0, opts.holdCount ?? 0);
+  const angleStep = hold >= 4 ? 6 : hold >= 1 ? 4 : 3;
+  const powerStep = hold >= 4 ? 10 : hold >= 1 ? 7 : 5;
+
+  let nextAngle = opts.angleDeg;
+  let nextPower = opts.powerPct;
+  let hitSweetSpot = false;
+
+  if (opts.dir === 'up' || opts.dir === 'down') {
+    const delta = opts.dir === 'up' ? angleStep : -angleStep;
+    const raw = Math.max(4, Math.min(82, opts.angleDeg + delta));
+    const targets = [45];
+    if (opts.xrayOn && opts.recommendedAngle) {
+      const mid = Math.round((opts.recommendedAngle[0] + opts.recommendedAngle[1]) / 2);
+      if (!targets.includes(mid)) targets.unshift(mid);
+    }
+    nextAngle = raw;
+    for (const t of targets) {
+      if (
+        (opts.angleDeg < t && raw >= t) ||
+        (opts.angleDeg > t && raw <= t)
+      ) {
+        nextAngle = t;
+        hitSweetSpot = true;
+        break;
+      }
+    }
+  } else {
+    // Left = pull slingshot backward (more power); Right = ease forward (less power)
+    const delta = opts.dir === 'left' ? powerStep : -powerStep;
+    const raw = Math.max(20, Math.min(100, opts.powerPct + delta));
+    nextPower = raw;
+    if (opts.xrayOn && opts.recommendedPower) {
+      const midP = Math.round((opts.recommendedPower[0] + opts.recommendedPower[1]) / 2);
+      if (
+        (opts.powerPct < midP && raw >= midP) ||
+        (opts.powerPct > midP && raw <= midP)
+      ) {
+        nextPower = midP;
+        hitSweetSpot = true;
+      }
+    }
+  }
+
+  return { angleDeg: nextAngle, powerPct: nextPower, hitSweetSpot };
+}
+

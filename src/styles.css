@@ -4903,8 +4903,49 @@ html.device-mobile,
   min-width: 0 !important;
 }
 
+.sling-tv-only,
+.sling-tv-gauges {
+  display: none;
+}
+
+.sling-tv-gauge-pill {
+  flex: 1 1 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.92);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+}
+
 .tv-mode .sling-tv-remote-hint {
   display: block !important;
+}
+
+.tv-mode .sling-tv-only {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.tv-mode .sling-tv-gauges {
+  display: flex !important;
+  width: 100%;
+  gap: 10px;
+  margin-bottom: 10px;
+  justify-content: center;
+}
+
+.tv-mode .sling-birds-screen button:focus,
+.tv-mode .sling-birds-screen button:focus-visible {
+  transform: translateY(-2px) scale(1.04) !important;
+}
+
+.tv-mode .sling-touch-dials {
+  display: none !important;
 }
 
 .tv-mode .card.sling-dark-card {

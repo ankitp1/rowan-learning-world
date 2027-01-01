@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getGameLevel, setGameLevel } from '../core/db';
 import { awardStars } from '../core/engine';
 import { isLegacyDevice } from '../core/legacyDevice';
-import { useBackHandler } from '../core/nav';
+import { focusFirst, useBackHandler } from '../core/nav';
 import { sfx, speak, stopSpeaking } from '../core/speech';
+import { isTVMode } from '../core/tv';
 import type { MiniAppProps } from '../core/types';
 import Gate from '../screens/parent/Gate';
 import { Confetti, HelperAvatar } from '../ui/Art';
 import {
   activateBirdAbility,
   BIRD_ROSTER,
+  computeNextRemoteAim,
   CONTINUOUS_PLAY_LIMIT_SEC,
   createInitialSimState,
   GRAVITY_WORLDS,
@@ -29,6 +31,7 @@ import {
   type GhostShotRecord,
   type GravityWorldId,
   type PigSpec,
+  type RemoteAimDir,
   type SlingLevel,
   type SlingSimState,
 } from './slingBirdsLogic';
@@ -78,6 +81,12 @@ function playPhysTone(
 }
 
 const slingSfx = {
+  stretch: (val: number) => {
+    playPhysTone(165 + val * 1.9, 185 + val * 2.1, 0.055, 'triangle', 0.085);
+  },
+  sweetSpot: () => {
+    playPhysTone(560, 880, 0.09, 'sine', 0.13);
+  },
   launch: () => {
     playPhysTone(190, 520, 0.18, 'triangle', 0.18);
     playPhysTone(320, 140, 0.24, 'sine', 0.12);
@@ -619,7 +628,55 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     return () => clearInterval(id);
   }, [profile.id]);
 
-  // Lock TV spatial navigation ONLY when playing on canvas with no overlay/modal open
+  // Detect TV mode (Chromecast / Google TV / .tv-mode stage) and track Aiming vs Tools Quick-Bar mode
+  const [isTv, setIsTv] = useState(
+    () =>
+      typeof document !== 'undefined' &&
+      (isTVMode() || document.documentElement.classList.contains('tv-mode'))
+  );
+  const [tvAimMode, setTvAimMode] = useState(true);
+  const aimEnteredAtRef = useRef(0);
+  const holdStateRef = useRef<{
+    dir: RemoteAimDir | null;
+    count: number;
+    lastAt: number;
+    pauseUntil: number;
+  }>({ dir: null, count: 0, lastAt: 0, pauseUntil: 0 });
+
+  useEffect(() => {
+    const syncTv = () => {
+      const next =
+        isTVMode() || document.documentElement.classList.contains('tv-mode');
+      setIsTv((prev) => (prev === next ? prev : next));
+    };
+    syncTv();
+    window.addEventListener('resize', syncTv);
+    return () => window.removeEventListener('resize', syncTv);
+  }, []);
+
+  const enterTvAimMode = useCallback(() => {
+    aimEnteredAtRef.current = Date.now();
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    setTvAimMode(true);
+  }, []);
+
+  const enterTvToolsMode = useCallback(() => {
+    sfx.tap();
+    if (typeof document !== 'undefined') {
+      document.body.removeAttribute('data-nav-lock');
+    }
+    setTvAimMode(false);
+    setTimeout(() => {
+      if (typeof document === 'undefined') return;
+      const btn = document.querySelector<HTMLElement>('[data-tv-quickbar-first]:not([disabled])');
+      if (btn) btn.focus();
+      else focusFirst();
+    }, 30);
+  }, []);
+
+  // Lock TV spatial navigation ONLY when actively aiming/flying on canvas with no overlay or Tools Quick-Bar open
   const modalOpen =
     Boolean(worldBriefing) ||
     showLevelsModal ||
@@ -627,8 +684,9 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     showAdultGate ||
     sim.phase === 'won' ||
     sim.phase === 'lost';
+  const navLocked = !modalOpen && (!isTv || tvAimMode);
   useEffect(() => {
-    if (!modalOpen) {
+    if (navLocked) {
       document.body.setAttribute('data-nav-lock', '1');
     } else {
       document.body.removeAttribute('data-nav-lock');
@@ -636,11 +694,12 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     return () => {
       document.body.removeAttribute('data-nav-lock');
     };
-  }, [modalOpen]);
+  }, [navLocked]);
 
   const handleDismissWorldBriefing = useCallback(() => {
     sfx.tap();
     setWorldBriefing(null);
+    enterTvAimMode();
     if (!sandboxMode && !timeLocked && seenRef.current) {
       const followUp = planLevelEntryExplainer(
         activeLevel,
@@ -662,7 +721,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
       }
     }
     stopSpeaking();
-  }, [activeLevel, persistSeen, playerName, sandboxMode, timeLocked]);
+  }, [activeLevel, enterTvAimMode, persistSeen, playerName, sandboxMode, timeLocked]);
 
   const handleOpenWorldGuide = useCallback(() => {
     sfx.tap();
@@ -676,7 +735,10 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     const speechText = buildLevelAudioBriefing(activeLevel);
     setCoachBanner(`🔊 ${activeLevel.tip} (${activeLevel.xrayWhy})`);
     void speak(speechText);
-  }, [activeLevel]);
+    if (isTv) enterTvAimMode();
+  }, [activeLevel, enterTvAimMode, isTv]);
+
+  const canStepOutToTvTools = isTv && tvAimMode && !modalOpen;
 
   useBackHandler(
     useCallback(() => {
@@ -690,11 +752,24 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
       }
       if (showLevelsModal) {
         setShowLevelsModal(false);
+        enterTvAimMode();
+        return true;
+      }
+      if (canStepOutToTvTools) {
+        enterTvToolsMode();
         return true;
       }
       return false;
-    }, [handleDismissWorldBriefing, showAdultGate, showLevelsModal, worldBriefing]),
-    showAdultGate || showLevelsModal || Boolean(worldBriefing)
+    }, [
+      canStepOutToTvTools,
+      enterTvAimMode,
+      enterTvToolsMode,
+      handleDismissWorldBriefing,
+      showAdultGate,
+      showLevelsModal,
+      worldBriefing,
+    ]),
+    showAdultGate || showLevelsModal || Boolean(worldBriefing) || canStepOutToTvTools
   );
 
   // Reset simulation when activeLevel changes
@@ -711,8 +786,9 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
       // Pre-set angle near middle or 42° so TV D-pad & beginners start comfortable
       setAngleDeg(42);
       setPowerPct(85);
+      enterTvAimMode();
     },
-    [activeLevel]
+    [activeLevel, enterTvAimMode]
   );
 
   useEffect(() => {
@@ -885,12 +961,16 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
     onComplete,
   ]);
 
+  const aimStateRef = useRef({ angleDeg, powerPct, xrayOn });
+  aimStateRef.current = { angleDeg, powerPct, xrayOn };
+
   const handleFireOrAbility = useCallback(() => {
     if (timeLocked) return;
     const cur = simRef.current;
     if (cur.phase === 'aiming' && cur.queue.length > 0) {
       slingSfx.launch();
       setSim((s) => launchBird(s, angleDeg, powerPct));
+      if (isTv && !tvAimMode) enterTvAimMode();
     } else if (cur.phase === 'flying') {
       const res = activateBirdAbility(cur);
       if (res.triggered) {
@@ -898,7 +978,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
         setSim(res.state);
       }
     }
-  }, [angleDeg, powerPct, timeLocked]);
+  }, [angleDeg, enterTvAimMode, isTv, powerPct, timeLocked, tvAimMode]);
 
   const handleToggleXray = () => {
     sfx.star();
@@ -914,32 +994,97 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
       }
       return next;
     });
+    if (isTv) enterTvAimMode();
   };
 
-  // Keyboard & Chromecast TV Remote D-pad Controls
+  // Keyboard & Chromecast TV Remote Natural "Pull-Back" D-Pad Aiming Controls
   useEffect(() => {
-    if (modalOpen) return;
+    if (!navLocked) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowUp') {
+      if (
+        !isTv &&
+        typeof document !== 'undefined' &&
+        document.documentElement.classList.contains('tv-mode')
+      ) {
+        setIsTv(true);
+      }
+
+      let dir: RemoteAimDir | null = null;
+      if (e.key === 'ArrowUp') dir = 'up';
+      else if (e.key === 'ArrowDown') dir = 'down';
+      else if (e.key === 'ArrowLeft') dir = 'left'; // Pull band backward = MORE power
+      else if (e.key === 'ArrowRight') dir = 'right'; // Ease band forward = LESS power
+
+      if (dir) {
         e.preventDefault();
-        setAngleDeg((a) => Math.min(82, a + 2));
-      } else if (e.key === 'ArrowDown') {
+        if (simRef.current.phase !== 'aiming') return;
+
+        const now = Date.now();
+        const hs = holdStateRef.current;
+        const isHeldRepeat =
+          e.repeat || (hs.dir === dir && now - hs.lastAt < 250);
+
+        // Brief sweet-spot pause during held repeats so Rowan feels 45° / X-Ray center
+        if (isHeldRepeat && now < hs.pauseUntil) {
+          hs.lastAt = now;
+          return;
+        }
+
+        const holdCount = isHeldRepeat ? hs.count + 1 : 0;
+        hs.dir = dir;
+        hs.count = holdCount;
+        hs.lastAt = now;
+
+        const res = computeNextRemoteAim({
+          angleDeg: aimStateRef.current.angleDeg,
+          powerPct: aimStateRef.current.powerPct,
+          dir,
+          holdCount,
+          xrayOn: aimStateRef.current.xrayOn,
+          recommendedAngle: activeLevel.recommendedAngle,
+          recommendedPower: activeLevel.recommendedPower,
+        });
+
+        const changed =
+          res.angleDeg !== aimStateRef.current.angleDeg ||
+          res.powerPct !== aimStateRef.current.powerPct;
+        aimStateRef.current.angleDeg = res.angleDeg;
+        aimStateRef.current.powerPct = res.powerPct;
+        setAngleDeg(res.angleDeg);
+        setPowerPct(res.powerPct);
+
+        if (res.hitSweetSpot) {
+          hs.pauseUntil = now + 220;
+          slingSfx.sweetSpot();
+        } else if (changed) {
+          slingSfx.stretch(
+            dir === 'up' || dir === 'down' ? res.angleDeg : res.powerPct
+          );
+        }
+        return;
+      }
+
+      if (
+        e.key === 'Enter' ||
+        e.key === ' ' ||
+        e.key === 'Select' ||
+        e.key === 'Accept' ||
+        e.keyCode === 23
+      ) {
         e.preventDefault();
-        setAngleDeg((a) => Math.max(5, a - 2));
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        setPowerPct((p) => Math.min(100, p + 4));
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        setPowerPct((p) => Math.max(20, p - 4));
-      } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Select' || e.keyCode === 23) {
-        e.preventDefault();
+        if (Date.now() - aimEnteredAtRef.current < 220) return;
         handleFireOrAbility();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [modalOpen, handleFireOrAbility]);
+  }, [
+    activeLevel.recommendedAngle,
+    activeLevel.recommendedPower,
+    handleFireOrAbility,
+    isTv,
+    navLocked,
+  ]);
 
   // Convert client mouse/touch coordinates to 1000x540 virtual canvas space
   const clientToWorld = (clientX: number, clientY: number): { x: number; y: number } | null => {
@@ -1344,6 +1489,17 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
         ctx.fill();
         ctx.stroke();
       }
+      if (arcPts.length > 0) {
+        const tip = arcPts[arcPts.length - 1];
+        ctx.save();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(tip.x, tip.y, 11, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // 7. Wooden Y-Slingshot Back Fork + Queued Birds Waiting on Grass
@@ -1381,6 +1537,26 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
       const rad = (angleDeg * Math.PI) / 180;
       const bx = SLING_X - Math.cos(rad) * pullDist;
       const by = SLING_Y + Math.sin(rad) * pullDist;
+
+      // TV Remote Active Slingshot Focus Ring & Pull-Back Compass Cue
+      if (isTv && tvAimMode) {
+        ctx.save();
+        const birdR = BIRD_ROSTER[loadedType].radius;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(bx, by, birdR + 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('▲', bx, by - birdR - 14);
+        ctx.fillText('▼', bx, by + birdR + 22);
+        ctx.fillText('◀', bx - birdR - 16, by + 4);
+        ctx.restore();
+      }
 
       // Back elastic band
       ctx.strokeStyle = '#451a03';
@@ -1630,8 +1806,65 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
       ctx.restore();
     }
 
+    // 13. On-Canvas Mid-Air Superpower Prompt & TV Remote D-Pad Compass HUD!
+    const primaryProj = sim.projectiles[0];
+    const canActivatePower =
+      sim.phase === 'flying' &&
+      primaryProj &&
+      !primaryProj.done &&
+      !primaryProj.usedAbility &&
+      !primaryProj.hasCollided &&
+      primaryProj.birdType !== 'terence';
+
+    if (canActivatePower && primaryProj) {
+      const powerLabel = isTv
+        ? `⚡ PRESS OK FOR ${BIRD_ROSTER[primaryProj.birdType].powerName.toUpperCase()}!`
+        : `⚡ TAP SCREEN: ${BIRD_ROSTER[primaryProj.birdType].powerName.toUpperCase()}!`;
+      ctx.save();
+      ctx.fillStyle = 'rgba(234, 88, 12, 0.94)';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      drawRoundRect(ctx, WORLD_WIDTH * 0.5 - 200, 14, 400, 32, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(powerLabel, WORLD_WIDTH * 0.5, 35);
+      ctx.restore();
+    } else if (isTv && sim.phase === 'aiming' && sim.queue.length > 0) {
+      ctx.save();
+      const hudText = tvAimMode
+        ? `🎯 D-PAD:  ▲▼ Tilt (${angleDeg}°)  ·  ◀ Pull Harder (${powerPct}%) ▶  ·  OK = Launch  ·  Back = Tools`
+        : '🛠️ TOOLS MENU — Use D-Pad + OK on the right panel (or pick 🎯 Aim Slingshot)';
+      ctx.fillStyle = tvAimMode ? 'rgba(15, 23, 42, 0.84)' : 'rgba(30, 64, 175, 0.9)';
+      ctx.strokeStyle = tvAimMode ? '#fde047' : '#93c5fd';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      drawRoundRect(ctx, 16, 12, 576, 28, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 12.5px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(hudText, 28, 30);
+      ctx.restore();
+    }
+
     ctx.restore();
-  }, [sim, angleDeg, powerPct, xrayOn, worldMeta, activeLevel, sandboxMode, sandboxTool]);
+  }, [
+    sim,
+    angleDeg,
+    powerPct,
+    xrayOn,
+    worldMeta,
+    activeLevel,
+    sandboxMode,
+    sandboxTool,
+    isTv,
+    tvAimMode,
+  ]);
 
   const currentLoadedBird = sim.queue[0] ? BIRD_ROSTER[sim.queue[0]] : null;
   const lastGhost =
@@ -1891,71 +2124,137 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
               padding: '8px 12px',
               background: 'rgba(15, 23, 42, 0.86)',
               borderRadius: '18px',
-              border: '2px solid rgba(255,255,255,0.2)',
+              border:
+                isTv && !tvAimMode
+                  ? '2.5px solid #fde047'
+                  : '2px solid rgba(255,255,255,0.2)',
               flexWrap: 'wrap',
               gap: '8px',
             }}
           >
-            <div className="sling-tv-remote-hint">
-              📺 Remote: <b>▲▼</b> Angle · <b>◀▶</b> Power · <b>OK</b> Launch / Bird Power
+            <div
+              className="sling-tv-remote-hint"
+              style={
+                !tvAimMode
+                  ? {
+                      background: 'rgba(253, 224, 71, 0.2)',
+                      borderColor: '#fde047',
+                      color: '#fef08a',
+                    }
+                  : undefined
+              }
+            >
+              {tvAimMode ? (
+                <>
+                  🎯 <b>Aiming:</b> ▲▼ Tilt · ◀ Pull Harder · ▶ Gentler · <b>OK</b> Launch ·{' '}
+                  <b>Back</b> = Tools
+                </>
+              ) : (
+                <>
+                  🛠️ <b>Tools Menu:</b> Choose with D-Pad + <b>OK</b> · Press <b>Back</b> again to
+                  Exit
+                </>
+              )}
             </div>
 
-            {/* Angle Dial Buttons */}
-            <div className="row align-center gap-6">
-              <button
-                type="button"
-                className="btn"
-                style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
-                onClick={() => setAngleDeg((a) => Math.max(4, a - 5))}
-                disabled={sim.phase !== 'aiming'}
-                aria-label="Decrease angle"
-              >
-                🔽 -5°
-              </button>
-              <span style={{ fontSize: '14px', fontWeight: 900, color: '#fde047', minWidth: '92px' }}>
-                📐 {angleDeg}° {angleDeg >= 42 && angleDeg <= 48 ? '⭐' : ''}
-              </span>
-              <button
-                type="button"
-                className="btn"
-                style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
-                onClick={() => setAngleDeg((a) => Math.min(82, a + 5))}
-                disabled={sim.phase !== 'aiming'}
-                aria-label="Increase angle"
-              >
-                🔼 +5°
-              </button>
+            {/* 10-Foot TV Digital Angle & Power Gauges (shown in .tv-mode instead of touch +/- buttons) */}
+            <div className="sling-tv-gauges">
+              <div className="sling-tv-gauge-pill">
+                <span style={{ fontSize: '18px', fontWeight: 900, color: '#fde047' }}>
+                  📐 {angleDeg}° {angleDeg >= 42 && angleDeg <= 48 ? '⭐' : ''}
+                </span>
+                <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#cbd5e1' }}>
+                  ▲ Higher · ▼ Lower
+                </span>
+              </div>
+              <div className="sling-tv-gauge-pill">
+                <span style={{ fontSize: '18px', fontWeight: 900, color: '#38bdf8' }}>
+                  ⚡ {powerPct}%
+                </span>
+                <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#cbd5e1' }}>
+                  ◀ Pull Harder · ▶ Ease
+                </span>
+              </div>
             </div>
 
-            {/* Power Dial Buttons */}
-            <div className="row align-center gap-6">
-              <button
-                type="button"
-                className="btn"
-                style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
-                onClick={() => setPowerPct((p) => Math.max(20, p - 10))}
-                disabled={sim.phase !== 'aiming'}
-                aria-label="Decrease power"
-              >
-                ➖
-              </button>
-              <span style={{ fontSize: '14px', fontWeight: 900, color: '#38bdf8', minWidth: '88px' }}>
-                ⚡ {powerPct}%
-              </span>
-              <button
-                type="button"
-                className="btn"
-                style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
-                onClick={() => setPowerPct((p) => Math.min(100, p + 10))}
-                disabled={sim.phase !== 'aiming'}
-                aria-label="Increase power"
-              >
-                ➕
-              </button>
+            {/* Touch-only +/-5° and +/-10% Dials (hidden in .tv-mode to eliminate remote clutter) */}
+            <div className="row align-center gap-10 sling-touch-dials" style={{ flexWrap: 'wrap' }}>
+              <div className="row align-center gap-6">
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
+                  onClick={() => setAngleDeg((a) => Math.max(4, a - 5))}
+                  disabled={sim.phase !== 'aiming'}
+                  aria-label="Decrease angle"
+                >
+                  🔽 -5°
+                </button>
+                <span style={{ fontSize: '14px', fontWeight: 900, color: '#fde047', minWidth: '92px' }}>
+                  📐 {angleDeg}° {angleDeg >= 42 && angleDeg <= 48 ? '⭐' : ''}
+                </span>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
+                  onClick={() => setAngleDeg((a) => Math.min(82, a + 5))}
+                  disabled={sim.phase !== 'aiming'}
+                  aria-label="Increase angle"
+                >
+                  🔼 +5°
+                </button>
+              </div>
+
+              <div className="row align-center gap-6">
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
+                  onClick={() => setPowerPct((p) => Math.max(20, p - 10))}
+                  disabled={sim.phase !== 'aiming'}
+                  aria-label="Decrease power"
+                >
+                  ➖
+                </button>
+                <span style={{ fontSize: '14px', fontWeight: 900, color: '#38bdf8', minWidth: '88px' }}>
+                  ⚡ {powerPct}%
+                </span>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ padding: '7px 12px', fontSize: '14px', borderRadius: '14px' }}
+                  onClick={() => setPowerPct((p) => Math.min(100, p + 10))}
+                  disabled={sim.phase !== 'aiming'}
+                  aria-label="Increase power"
+                >
+                  ➕
+                </button>
+              </div>
             </div>
 
-            {/* Primary Launch / Mid-Air Superpower + X-Ray + Reset */}
-            <div className="row align-center gap-8" style={{ flexWrap: 'wrap' }}>
+            {/* Primary Launch / TV Quick-Bar Actions: Aim Slingshot + Launch + X-Ray + Reset + Exit */}
+            <div className="row align-center gap-8" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button
+                type="button"
+                className="btn sling-tv-only"
+                data-tv-quickbar-first=""
+                data-autofocus={!tvAimMode && !modalOpen ? '' : undefined}
+                aria-pressed={tvAimMode}
+                onClick={() => {
+                  sfx.tap();
+                  enterTvAimMode();
+                }}
+                style={{
+                  padding: '8px 13px',
+                  fontSize: '13.5px',
+                  fontWeight: 900,
+                  borderRadius: '15px',
+                  background: !tvAimMode ? '#fde047' : '#334155',
+                  color: !tvAimMode ? '#0f172a' : '#f8fafc',
+                }}
+              >
+                🎯 Aim Slingshot
+              </button>
               <button
                 type="button"
                 className="btn primary"
@@ -1966,8 +2265,8 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
                   (sim.phase === 'aiming' && sim.queue.length === 0)
                 }
                 style={{
-                  padding: '9px 20px',
-                  fontSize: '16px',
+                  padding: '9px 18px',
+                  fontSize: '15px',
                   fontWeight: 900,
                   borderRadius: '18px',
                   background: sim.phase === 'flying' ? '#f97316' : undefined,
@@ -2003,6 +2302,22 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
                 style={{ padding: '8px 13px', fontSize: '13.5px', fontWeight: 800, borderRadius: '15px' }}
               >
                 ↺ Reset
+              </button>
+              <button
+                type="button"
+                className="btn sling-tv-only"
+                onClick={onExit}
+                aria-label="Exit to Games Island"
+                style={{
+                  padding: '8px 13px',
+                  fontSize: '13.5px',
+                  fontWeight: 800,
+                  borderRadius: '15px',
+                  background: '#475569',
+                  color: '#f8fafc',
+                }}
+              >
+                🚪 Exit
               </button>
             </div>
           </div>
@@ -2107,6 +2422,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
                         sfx.tap();
                         setAngleDeg(gs.angleDeg);
                         setPowerPct(gs.powerPct);
+                        if (isTv) enterTvAimMode();
                       }}
                       title="Tap to copy this shot's angle & power"
                       style={{
@@ -2342,7 +2658,14 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
 
       {/* LEVELS MODAL */}
       {showLevelsModal && (
-        <div className="overlay" style={{ zIndex: 92 }} onClick={() => setShowLevelsModal(false)}>
+        <div
+          className="overlay"
+          style={{ zIndex: 92 }}
+          onClick={() => {
+            setShowLevelsModal(false);
+            enterTvAimMode();
+          }}
+        >
           <div
             className="card sling-dark-card"
             onClick={(e) => e.stopPropagation()}
@@ -2360,7 +2683,14 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
               <h2 style={{ margin: 0, fontSize: '20px', color: '#fde047' }}>
                 📋 Sling Birds Pro Missions ({SLING_BIRDS_LEVELS.length} Levels · {GRAVITY_WORLDS.length} Worlds)
               </h2>
-              <button type="button" className="btn mini" onClick={() => setShowLevelsModal(false)}>
+              <button
+                type="button"
+                className="btn mini"
+                onClick={() => {
+                  setShowLevelsModal(false);
+                  enterTvAimMode();
+                }}
+              >
                 ✕
               </button>
             </div>
@@ -2382,6 +2712,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
                           key={lv.id}
                           type="button"
                           className="btn"
+                          data-autofocus={isCur ? '' : undefined}
                           aria-disabled={locked}
                           aria-label={locked ? `Mission ${lv.id} locked` : `Mission ${lv.id}`}
                           onClick={() => {
@@ -2391,6 +2722,7 @@ export default function SlingBirds({ profile, theme, onExit, onComplete }: MiniA
                             }
                             setLevelIdx(idx);
                             setShowLevelsModal(false);
+                            enterTvAimMode();
                           }}
                           style={{
                             opacity: locked ? 0.5 : 1,
